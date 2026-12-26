@@ -40,6 +40,10 @@ sein, auf denen die jeweilige Seite läuft.
   kannst
 - **Swipe-Navigation auf Touchscreens** – auf einem Kiosk-Touchdisplay per Wisch-Geste zwischen Spiegel,
   Einkaufsliste und To-Do im Kreis wechseln und Listen direkt am Bildschirm bearbeiten
+- **Einheitliches Design** – Konfigurationsseite, Einkaufsliste und Notizen nutzen die Designvorlage
+  oxinon (Header mit Burger-Menü, Glas-Card, Panels, Hell/Dunkel, Seitenbreite, Linien-Icons).
+  Alles liegt lokal unter `static/assets/` und wird von allen vier Ports unter `/assets/` ausgeliefert,
+  ohne externe Requests. Die Spiegelanzeige bleibt bewusst schwarz.
 - **Automatische statische Veröffentlichung** – erzeugt in regelmäßigen Abständen eine eigenständige
   HTML-Kopie des Spiegels und lädt sie per SFTP auf einen externen Webserver hoch (siehe
   [weiter unten](#statische-spiegel-kopie--sftp-veröffentlichung))
@@ -83,6 +87,12 @@ sein, auf denen die jeweilige Seite läuft.
 - **Umweltstation** – Live-Werte deiner eigenen T-Display-S3-Sensorstation: Temperatur, Luftfeuchtigkeit,
   Luftdruck und ein selbst berechneter Luftqualitätsindex (IAQ), dazu eine **Earthquake Alert**-Anzeige
   und ein **Digitaler Eingang**-Statuschip (siehe [weiter unten](#umweltstation))
+- **KI-Widget** – drei Kacheln aus einem JSON-Endpunkt (Schema `dc-monitor.widget/1`, z.B.
+  `http://<host>:5036/api/widget`): Status + KI-Kurzfassung als Text, die Stufe als Ampel und ein
+  Score-Index. Frei wählbarer Titel pro Kachel, optional offene Alarme und Messwerte, und ein klarer
+  Hinweis statt alter Werte, wenn die Quelle nicht erreichbar ist oder die Daten veraltet sind. Wie RSS, Wetter & Co. hält das
+  Backend die Daten vor (20 s Cache, `/api/ai-widget`, `/api/ai-light`, `/api/ai-score` teilen sich einen
+  Abruf) – der Spiegel und die statische Kopie fragen die Quelle nie direkt ab
 - **Apocalypse Early Warning System** – trackt eine Kohorte von
   Business-Jets weltweit (ews.kylemcdonald.net von Kyle McDonald),
   Warnstufe 1–5 je nachdem wie viele gleichzeitig in der Luft sind im

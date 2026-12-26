@@ -63,6 +63,9 @@ API_PATHS = [
     "/api/ews",
     "/api/defcon",
     "/api/env-sensor",
+    "/api/ai-widget",
+    "/api/ai-light",
+    "/api/ai-score",
 ]
 
 DEFAULT_INTERVAL_MIN = 30
@@ -132,7 +135,7 @@ of silently. */
 })();
 """
 
-FONT_URL_RE = re.compile(r"url\('/assets/fonts/([^']+)'\)")
+FONT_URL_RE = re.compile(r"url\('(?:/|(?:\.\./)+)assets/fonts/([^']+)'\)")
 FONT_MIME = {".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf"}
 
 
@@ -216,7 +219,8 @@ def render_static_mirror(api_app, base_dir, publish_dir, fonts_dir=None, reload_
     mirror.css references /assets/fonts/... (a path app.py itself
     doesn't serve) -- so on your server, tell me/set this explicitly to
     wherever those four inter-v13-latin-*.woff2 files are. If left
-    unset, the export tries static/mirror/assets/fonts as a guess and,
+    unset, the export uses static/assets/fonts (shipped with the design
+    template) and,
     if that's empty too, the exported page simply falls back to the
     system sans-serif font (still very close visually to Inter) instead
     of failing.
@@ -239,7 +243,7 @@ def render_static_mirror(api_app, base_dir, publish_dir, fonts_dir=None, reload_
     # -- CSS, fonts inlined as base64 data URIs --------------------------
     with open(os.path.join(mirror_static_dir, "mirror.css"), "r", encoding="utf-8") as f:
         css = f.read()
-    src_fonts = fonts_dir or os.path.join(mirror_static_dir, "assets", "fonts")
+    src_fonts = fonts_dir or os.path.join(base_dir, "static", "assets", "fonts")
     css, fonts_embedded = _inline_fonts_as_data_uris(css, src_fonts)
     if fonts_embedded == 0:
         log.warning("No fonts embedded (looked in %s) -- exported page will "
@@ -280,15 +284,16 @@ def render_static_mirror(api_app, base_dir, publish_dir, fonts_dir=None, reload_
     with open(os.path.join(mirror_static_dir, "index.html"), "r", encoding="utf-8") as f:
         html = f.read()
     html = html.replace(
-        '<link rel="stylesheet" href="/static/mirror.css?v=__ASSET_VERSION__">',
+        '<link rel="stylesheet" href="static/mirror.css?v=__ASSET_VERSION__">',
         f"<style>\n{css}\n</style>",
     )
+    html = html.replace("window.MM_BASE = __MM_BASE__;", "window.MM_BASE = null;")
     html = html.replace(
         "window.MM_API_PORT = __API_PORT__;",
         "window.MM_API_PORT = 0; // unused here -- der eingebackene fetch-shim fängt jeden Aufruf ab",
     )
     html = html.replace(
-        '<script src="/static/mirror.js?v=__ASSET_VERSION__"></script>',
+        '<script src="static/mirror.js?v=__ASSET_VERSION__"></script>',
         f"<script>\n{inline_script}\n</script>",
     )
     html = html.replace(

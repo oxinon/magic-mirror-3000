@@ -3,7 +3,8 @@
 
     // Gleiches Muster wie mirror.js: die API läuft auf demselben Host, aber
     // auf API_PORT statt dem Port dieser Seite (5034).
-    const API_BASE = `${location.protocol}//${location.hostname}:${window.MM_API_PORT}`;
+    // Web Stack: hinter dem Proxy liegt die API unter derselben Adresse (MM_BASE), sonst auf API_PORT
+    const API_BASE = window.MM_BASE ? window.MM_BASE.replace(/\/$/, '') : `${location.protocol}//${location.hostname}:${window.MM_API_PORT}`;
 
     const listEl = document.getElementById('slList');
     const emptyEl = document.getElementById('slEmpty');
@@ -26,7 +27,7 @@
 
     function setStatus(text, isError) {
         statusEl.textContent = text;
-        statusEl.className = 'sl-status' + (isError ? ' error' : '');
+        statusEl.className = 'sl-status' + (isError ? ' error' : (text ? ' busy' : ''));
     }
 
     async function loadTitle() {
@@ -35,7 +36,9 @@
             const title = data.ok && data.config?.widgets?.todo?.title;
             if (title) {
                 titleEl.textContent = title;
-                document.title = title;
+                document.title = `${title} · Magic Mirror 3000`;
+                const dom = document.querySelector('.brand .domain');
+                if (dom) dom.textContent = title;
             }
         } catch (e) { /* Titel ist kosmetisch, kein Abbruch bei Fehler */ }
     }
@@ -84,13 +87,14 @@
 
         countEl.textContent = items.length ? `${openItems.length} offen` : '';
         emptyEl.style.display = items.length ? 'none' : 'block';
+        clearBtn.disabled = !doneItems.length;
 
         const rows = [];
         if (openItems.length) {
             rows.push(...openItems.map(rowHtml));
         }
         if (doneItems.length) {
-            rows.push(`<div class="sl-section-label">Erledigt</div>`);
+            rows.push(`<div class="section-label sl-section-label">Erledigt</div>`);
             rows.push(...doneItems.map(rowHtml));
         }
         listEl.querySelectorAll('.sl-item, .sl-section-label').forEach(el => el.remove());
@@ -108,9 +112,9 @@
     function rowHtml(it) {
         return `
             <div class="sl-item${it.done ? ' done' : ''}" data-index="${it.i}">
-                <button type="button" class="sl-checkbox" aria-label="Erledigt">✓</button>
+                <button type="button" class="sl-checkbox" aria-label="Erledigt" aria-pressed="${it.done}">${window.icon ? icon('check') : '✓'}</button>
                 <span class="sl-item-text">${escapeHtml(it.text)}</span>
-                <button type="button" class="sl-item-delete" aria-label="Löschen">✕</button>
+                <button type="button" class="sl-item-delete" aria-label="Löschen">${window.icon ? icon('close') : '✕'}</button>
             </div>`;
     }
 

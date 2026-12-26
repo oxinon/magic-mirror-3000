@@ -1,5 +1,6 @@
 (() => {
-    const API_BASE = `${location.protocol}//${location.hostname}:${window.MM_API_PORT}`;
+    // Web Stack: hinter dem Proxy liegt die API unter derselben Adresse (MM_BASE), sonst auf API_PORT
+    const API_BASE = window.MM_BASE ? window.MM_BASE.replace(/\/$/, '') : `${location.protocol}//${location.hostname}:${window.MM_API_PORT}`;
 
     // ---------------- Übersetzungen ----------------
     const I18N = {
@@ -73,6 +74,21 @@
             complimentsNoItems: 'Keine Komplimente hinterlegt',
             todoDefaultTitle: 'Notizen',
             todoNoItems: 'Keine Einträge',
+            aiDefaultTitle: 'KI-Widget',
+            aiLightDefaultTitle: 'KI-Status',
+            aiScoreDefaultTitle: 'KI-Score',
+            aiLevels: ['Normal', 'Beobachten', 'Warnung', 'Kritisch'],
+            aiLevelUnknown: 'Unbekannt',
+            aiScoreLabel: 'Score',
+            aiNoUrl: 'Keine Adresse für das KI-Widget eingetragen',
+            aiUnreachable: 'KI-Quelle nicht erreichbar',
+            aiNoData: 'Keine Messdaten vorhanden',
+            aiStale: (age) => `Daten veraltet – letzter Messwert ${age}`,
+            aiAgo: (n, unit) => `vor ${n} ${unit}`,
+            aiUnits: { s: 's', min: 'min', h: 'h', d: 'd' },
+            aiSources: { ki: 'KI', 'ki-analyse': 'KI-Analyse', regel: 'Regel' },
+            aiNoSummary: 'Keine Kurzfassung vorhanden',
+            aiValueLabels: { intake_c: 'Ansaug', supply_c: 'Zuluft', cooling_dt_k: 'ΔT', dp_pa: 'Δp', supply_rh: 'RH', noise_db: 'Lärm', vibration_mg: 'Vibr.' },
             apiUnreachable: 'API nicht erreichbar – Verbindung wird erneut versucht …',
             locale: 'de-DE',
         },
@@ -146,6 +162,21 @@
             complimentsNoItems: 'No compliments configured',
             todoDefaultTitle: 'Notes',
             todoNoItems: 'No entries',
+            aiDefaultTitle: 'AI Widget',
+            aiLightDefaultTitle: 'AI Status',
+            aiScoreDefaultTitle: 'AI Score',
+            aiLevels: ['Normal', 'Watch', 'Warning', 'Critical'],
+            aiLevelUnknown: 'Unknown',
+            aiScoreLabel: 'Score',
+            aiNoUrl: 'No address configured for the AI widget',
+            aiUnreachable: 'AI source unreachable',
+            aiNoData: 'No measurement data',
+            aiStale: (age) => `Data outdated – last reading ${age}`,
+            aiAgo: (n, unit) => `${n} ${unit} ago`,
+            aiUnits: { s: 's', min: 'min', h: 'h', d: 'd' },
+            aiSources: { ki: 'AI', 'ki-analyse': 'AI analysis', regel: 'Rule' },
+            aiNoSummary: 'No summary available',
+            aiValueLabels: { intake_c: 'Intake', supply_c: 'Supply', cooling_dt_k: 'ΔT', dp_pa: 'Δp', supply_rh: 'RH', noise_db: 'Noise', vibration_mg: 'Vibr.' },
             apiUnreachable: 'API unreachable – retrying connection …',
             locale: 'en-US',
         },
@@ -947,6 +978,156 @@
         }
     }
 
+    // ---------------- KI-Widget / AI widget (Text, Ampel, Score-Index) ----------------
+    const AI_VALUE_FORMAT = {
+        intake_c: v => `${v.toFixed(1)}°`,
+        supply_c: v => `${v.toFixed(1)}°`,
+        cooling_dt_k: v => `${v.toFixed(1)} K`,
+        dp_pa: v => `${Math.round(v)} Pa`,
+        supply_rh: v => `${Math.round(v)}%`,
+        noise_db: v => `${Math.round(v)} dB`,
+        vibration_mg: v => `${Math.round(v)} mg`,
+    };
+
+    function aiAge(sec) {
+        const u = t('aiUnits');
+        if (sec == null) return '–';
+        if (sec < 90) return t('aiAgo', Math.max(0, Math.round(sec)), u.s);
+        if (sec < 90 * 60) return t('aiAgo', Math.round(sec / 60), u.min);
+        if (sec < 36 * 3600) return t('aiAgo', Math.round(sec / 3600), u.h);
+        return t('aiAgo', Math.round(sec / 86400), u.d);
+    }
+
+    function aiLevelText(level) {
+        return level == null ? t('aiLevelUnknown') : t('aiLevels')[level];
+    }
+
+    function aiNotice(text) {
+        return `<div class="mm-ai-notice"><span class="mm-ai-notice-dot"></span><span>${escapeHtml(text)}</span></div>`;
+    }
+
+    // Baut den Kachel-Rahmen und holt die Daten -- wie bei allen anderen
+    // Kacheln ausschließlich über das Backend, das den Stand vorhält
+    // (/api/ai-widget, /api/ai-light, /api/ai-score teilen sich einen Cache).
+    // Bei "nicht erreichbar", "keine Adresse" oder "keine Messdaten" wird NUR
+    // der Hinweis gezeigt -- es bleibt kein alter Stand stehen. Gibt sonst
+    // {body, data, lvl} zurück; lvl ist bei veralteten Daten 'x' (neutral/grau
+    // statt Statusfarbe).
+    async function aiPrepare(wcfg, id, endpoint, titleKey) {
+        const cell = cellFor(wcfg.position);
+        if (!cell) return null;
+        applyColumnSpan(cell, wcfg.position, wcfg.span);
+        let body = cell.querySelector('.mm-ai-body');
+        if (!body || cell.dataset.widget !== id) {
+            cell.innerHTML = '';
+            const shell = widgetShell(wcfg.title || t(titleKey));
+            body = document.createElement('div');
+            body.className = 'mm-ai-body';
+            shell.appendChild(body);
+            cell.appendChild(shell);
+            cell.dataset.widget = id;
+        }
+        let data = null;
+        let detail = '';
+        try {
+            data = await fetchJson(endpoint);
+        } catch (e) {
+            detail = String(e && e.message || e);
+        }
+        if (data && !data.ok && data.reason === 'no_url') {
+            body.classList.remove('stale');
+            body.innerHTML = `<div class="mm-empty">${t('aiNoUrl')}</div>`;
+            return null;
+        }
+        if (!data || !data.ok) {
+            if (data && data.detail) detail = data.detail;
+            body.classList.remove('stale');
+            body.innerHTML = aiNotice(t('aiUnreachable')) +
+                (detail ? `<div class="mm-ai-meta mm-ai-detail">${escapeHtml(detail.slice(0, 160))}</div>` : '');
+            return null;
+        }
+        if (data.noData) {
+            body.classList.remove('stale');
+            body.innerHTML = aiNotice(t('aiNoData'));
+            return null;
+        }
+        const lvl = (data.stale || data.level == null) ? 'x' : data.level;
+        const stale = data.stale ? aiNotice(t('aiStale', aiAge(data.dataAgeS))) : '';
+        body.classList.toggle('stale', !!data.stale);
+        return { body, data, lvl, stale };
+    }
+
+    async function renderAiWidget(wcfg) {
+        const ctx = await aiPrepare(wcfg, 'aiWidget', '/api/ai-widget', 'aiDefaultTitle');
+        if (!ctx) return;
+        const { body, data, lvl, stale } = ctx;
+
+        const alerts = (wcfg.showAlerts !== false) ? (data.alerts || []) : [];
+        const labels = t('aiValueLabels');
+        const values = wcfg.showValues
+            ? Object.keys(AI_VALUE_FORMAT).filter(k => data.values && data.values[k] != null)
+            : [];
+        const source = t('aiSources')[data.summarySource] || '';
+        const meta = [
+            data.score != null ? `${t('aiScoreLabel')} ${Math.round(data.score)}` : '',
+            source,
+            data.summaryAgeS != null ? aiAge(data.summaryAgeS) : '',
+        ].filter(Boolean).join(' · ');
+
+        body.innerHTML = `
+            ${stale}
+            <div class="mm-ai-head">
+                <span class="mm-ai-dot lvl-${lvl}"></span>
+                <span class="mm-ai-level lvl-${lvl}">${escapeHtml(aiLevelText(data.level))}</span>
+                ${data.headline ? `<span class="mm-ai-headline">${escapeHtml(data.headline)}</span>` : ''}
+                ${meta ? `<span class="mm-ai-meta mm-ai-head-meta">${escapeHtml(meta)}</span>` : ''}
+            </div>
+            <div class="mm-ai-summary">${escapeHtml(data.summary || t('aiNoSummary'))}</div>
+            ${(alerts.length || values.length) ? `<div class="mm-ai-foot">${alerts.map(a => `
+                <span class="mm-ai-alert lvl-${data.stale || a.level == null ? 'x' : a.level}">${escapeHtml(a.name)}</span>`).join('')}${values.map(k => `
+                <span class="mm-ai-value-item"><span class="mm-ai-value">${AI_VALUE_FORMAT[k](data.values[k])}</span> ${escapeHtml(labels[k] || k)}</span>`).join('')}</div>` : ''}
+        `;
+    }
+
+    async function renderAiLight(wcfg) {
+        const ctx = await aiPrepare(wcfg, 'aiLight', '/api/ai-light', 'aiLightDefaultTitle');
+        if (!ctx) return;
+        const { body, data, lvl, stale } = ctx;
+        // 0 = grün, 1 = gelb, 2 = rot, 3 = rot pulsierend; veraltet = alle aus.
+        const on = lvl === 'x' ? '' : (lvl === 0 ? 'green' : (lvl === 1 ? 'amber' : 'red'));
+        body.innerHTML = `
+            ${stale}
+            <div class="mm-ai-light-row">
+                <div class="mm-ai-light${lvl === 3 ? ' pulse' : ''}">
+                    <span class="mm-ai-lamp red${on === 'red' ? ' on' : ''}"></span>
+                    <span class="mm-ai-lamp amber${on === 'amber' ? ' on' : ''}"></span>
+                    <span class="mm-ai-lamp green${on === 'green' ? ' on' : ''}"></span>
+                </div>
+                <div class="mm-ai-light-text">
+                    <span class="mm-ai-level lvl-${lvl}">${escapeHtml(aiLevelText(data.level))}</span>
+                    ${data.rack ? `<span class="mm-ai-meta">${escapeHtml(data.rack)}</span>` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    async function renderAiScore(wcfg) {
+        const ctx = await aiPrepare(wcfg, 'aiScore', '/api/ai-score', 'aiScoreDefaultTitle');
+        if (!ctx) return;
+        const { body, data, lvl, stale } = ctx;
+        const score = data.score;
+        const hasBar = score != null && score >= 0 && score <= 100;
+        body.innerHTML = `
+            ${stale}
+            <div class="mm-ai-score-main">
+                <span class="mm-ai-score-value lvl-${lvl}">${score != null ? Math.round(score) : '–'}</span>
+                <span class="mm-aqi-label">${escapeHtml(aiLevelText(data.level))}</span>
+            </div>
+            ${hasBar ? `<div class="mm-ai-bar"><span class="mm-ai-bar-fill lvl-${lvl}" style="width:${score}%"></span></div>` : ''}
+            ${(wcfg.showHeadline !== false && data.headline) ? `<div class="mm-ai-meta">${escapeHtml(data.headline)}</div>` : ''}
+        `;
+    }
+
     // ---------------- Notizen / To-Do ----------------
     function renderTodo(wcfg) {
         const cell = cellFor(wcfg.position);
@@ -993,6 +1174,9 @@
         defcon: renderDefcon,
         compliments: renderCompliments,
         envSensor: renderEnvSensor,
+        aiWidget: renderAiWidget,
+        aiLight: renderAiLight,
+        aiScore: renderAiScore,
     };
 
     const REFRESH_MS = {
@@ -1009,6 +1193,9 @@
         ews: 20 * 60 * 1000,
         defcon: 5 * 60 * 1000,
         envSensor: 5 * 1000,
+        aiWidget: 30 * 1000,
+        aiLight: 30 * 1000,
+        aiScore: 30 * 1000,
     };
 
     function clearAllCells() {

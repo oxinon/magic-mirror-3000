@@ -13,7 +13,9 @@
 
     function goTo(delta) {
         const next = (CURRENT + delta + PORTS.length) % PORTS.length;
-        location.href = `${location.protocol}//${location.hostname}:${PORTS[next]}/`;
+        // Web Stack: hinter dem Proxy alle Screens unter einer Adresse (MM_BASE + spiegel/ einkauf/ notizen/)
+        location.href = window.MM_BASE ? window.MM_BASE + ['spiegel/', 'einkauf/', 'notizen/'][next]
+            : `${location.protocol}//${location.hostname}:${PORTS[next]}/`;
     }
 
     const THRESHOLD_X = 70;   // Mindest-Wegstrecke horizontal, in px

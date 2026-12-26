@@ -1,39 +1,120 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark" data-accent="blue" data-width="full" data-portal-width>
 
 <head>
+    <script src="/assets/js/embed.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
-    <title>Einkaufsliste</title>
-    <meta name="theme-color" content="#000000">
+    <title>Einkaufsliste · Magic Mirror 3000</title>
+    <meta name="theme-color" content="#161616">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="stylesheet" href="/static/shopping.css?v=__ASSET_VERSION__">
     <meta name="robots" content="noindex, nofollow">
+    <script>
+        (() => {
+            const h = document.documentElement;
+            window.APP_ID = 'oxinon';   // Präfix der Browser-Einstellungen: oxinonTheme, oxinonWidth, oxinonLang
+            h.dataset.accent = 'blue';
+            if (h.classList.contains('pw-embed')) return;   // im Portal: Darstellung vom Portal (embed.js)
+            const g = k => { try { return localStorage.getItem('oxinon' + k); } catch (e) { return null; } };
+            h.dataset.theme = g('Theme') || 'dark';
+            h.dataset.width = g('Width') === 'fixed' ? 'fixed' : 'full';
+        })();
+    </script>
+    <link rel="icon" type="image/png" href="../assets/img/logo.png">
+    <link rel="stylesheet" href="../assets/css/layout.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="../assets/css/components.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="../assets/css/portal.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="../assets/css/lists.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="/assets/css/embed.css">
 </head>
 
 <body>
-    <div class="sl-wrap">
-        <header class="sl-header">
-            <h1 id="slTitle">Einkaufsliste</h1>
-            <span class="sl-count" id="slCount"></span>
-        </header>
+    <header class="brand v2-head">
+        <a href="./" class="brand-home" aria-label="Einkaufsliste">
+            <img src="../assets/img/logo.png" alt="">
+            <div class="brand-text">
+                <div class="title">Web Stack</div>
+                <div class="domain">Einkaufsliste</div>
+            </div>
+        </a>
+        <nav class="v2-dots" id="dots" aria-label="Seiten">
+            <a href="/app/" class="v2-portal" data-portal hidden title="Portal" aria-label="Portal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.2"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/></svg></a>
+            <span class="sep" data-portal hidden aria-hidden="true"></span>
+            <a href="./" data-port="MM_API_PORT" class="v2-cur" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="6" ry="7.5"/><path d="M9.5 7.5c.6-1.2 1.6-1.9 2.8-2.1"/><path d="M12 17.5V21M8.5 21h7"/></svg><span>Magic Mirror</span></a>
+            <a href="#" data-port="MM_API_PORT" class="v2-sub" title="Konfiguration" aria-label="Konfiguration" data-icon="settings"></a>
+            <a href="#" data-port="MM_MIRROR_PORT" class="v2-sub" title="Spiegelanzeige" aria-label="Spiegelanzeige" data-icon="grid"></a>
+            <a href="./" class="v2-sub" aria-current="true" title="Einkaufsliste" aria-label="Einkaufsliste" data-icon="check"></a>
+            <a href="#" data-port="MM_TODO_PORT" class="v2-sub" title="Notizen" aria-label="Notizen" data-icon="edit"></a>
+        </nav>
+        <button type="button" class="menu-btn" aria-label="Menü öffnen" aria-controls="menuPanel" aria-expanded="false" onclick="toggleMenu()">
+            <span class="menu-icon"><span></span><span></span><span></span></span>
+        </button>
+    </header>
 
-        <form class="sl-add-form" id="slAddForm">
-            <input type="text" id="slAddInput" placeholder="Artikel hinzufügen…" autocomplete="off" autocapitalize="sentences">
-            <button type="submit" class="sl-add-btn" aria-label="Hinzufügen">+</button>
-        </form>
-
-        <div class="sl-list" id="slList">
-            <div class="sl-empty" id="slEmpty">Einkaufsliste ist leer</div>
+    <div class="settings-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+    <aside class="settings-panel" id="menuPanel" aria-label="Menü">
+        <div class="settings-header">
+            <span>Menü</span>
+            <button type="button" class="settings-close" onclick="closeMenu()" aria-label="Schließen">✕</button>
         </div>
-
-        <div class="sl-footer">
-            <button type="button" class="sl-clear-btn" id="slClearBtn">Erledigte entfernen</button>
-            <span class="sl-status" id="slStatus"></span>
+        <div class="settings-body">
+            <details class="s-sec" data-sec="look" open><summary>Darstellung</summary><div class="s-body">
+                <div class="s-row"><span>Dunkelmodus</span><span class="opt" role="group" aria-label="Dunkelmodus"><button type="button" data-set-theme="dark" onclick="setTheme('dark')">An</button><button type="button" data-set-theme="light" onclick="setTheme('light')">Aus</button></span></div>
+                <div class="s-row"><span>Seitenbreite</span><span class="opt" role="group" aria-label="Seitenbreite"><button type="button" data-set-width="fixed" onclick="setWidth('fixed')">Fest</button><button type="button" data-set-width="full" onclick="setWidth('full')">Fensterbreite</button></span></div>
+            </div></details>
+            <details class="s-sec" data-sec="app" open><summary>Magic Mirror</summary><div class="s-body">
+            <a href="#" data-port="MM_MIRROR_PORT" class="settings-row">
+                <span class="settings-row-icon" data-icon="grid"></span>
+                <span class="settings-row-text"><span>Spiegelanzeige</span><span class="settings-row-sub">Port __MIRROR_PORT__</span></span>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <a href="#" data-port="MM_SHOPPING_PORT" class="settings-row active" aria-current="page">
+                <span class="settings-row-icon" data-icon="check"></span>
+                <span class="settings-row-text"><span>Einkaufsliste</span><span class="settings-row-sub">Port __SHOPPING_PORT__</span></span>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <a href="#" data-port="MM_TODO_PORT" class="settings-row">
+                <span class="settings-row-icon" data-icon="edit"></span>
+                <span class="settings-row-text"><span>Notizen</span><span class="settings-row-sub">Port __TODO_PORT__</span></span>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <a href="#" data-port="MM_API_PORT" class="settings-row">
+                <span class="settings-row-icon" data-icon="settings"></span>
+                <span class="settings-row-text"><span>Konfiguration</span><span class="settings-row-sub">Port __API_PORT__</span></span>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            </div></details>
         </div>
-    </div>
+        <div class="settings-footer">&copy; 2026 Magic Mirror 3000 · oxinon.com</div>
+    </aside>
+
+    <main class="container sl-wrap">
+        <div class="card stack">
+            <div class="page-head">
+                <div>
+                    <h2 id="slTitle">Einkaufsliste</h2>
+                    <p class="sub">Erledigte Artikel verschwinden vom Spiegel. Tippen zum Abhaken, Text tippen zum Bearbeiten.</p>
+                </div>
+                <span class="tag sl-count" id="slCount"></span>
+            </div>
+
+            <form class="sl-add-form" id="slAddForm">
+                <input type="text" class="input" id="slAddInput" placeholder="Artikel hinzufügen …" autocomplete="off" autocapitalize="sentences" aria-label="Artikel hinzufügen …">
+                <button type="submit" class="btn sl-add-btn" aria-label="Hinzufügen"><span class="sl-ic" data-icon="plus"></span></button>
+            </form>
+
+            <section class="panel sl-list" id="slList">
+                <div class="empty sl-empty" id="slEmpty">Einkaufsliste ist leer</div>
+            </section>
+
+            <div class="sl-footer">
+                <button type="button" class="btn btn-ghost sl-clear-btn" id="slClearBtn"><span class="sl-ic" data-icon="trash"></span><span>Erledigte entfernen</span></button>
+                <span class="sl-status" id="slStatus"></span>
+            </div>
+        </div>
+    </main>
 
     <div class="mm-swipe-dots" aria-hidden="true">
         <span class="mm-swipe-dot"></span>
@@ -43,13 +124,17 @@
 
     <script>
         window.MM_API_PORT = __API_PORT__;
+        window.MM_BASE = __MM_BASE__;   // Web Stack: Wurzel der App hinter dem Proxy, sonst null (eigene Ports)
         window.MM_MIRROR_PORT = __MIRROR_PORT__;
         window.MM_SHOPPING_PORT = __SHOPPING_PORT__;
         window.MM_TODO_PORT = __TODO_PORT__;
         window.MM_CURRENT_SCREEN = 1;
     </script>
-    <script src="/static/shopping.js?v=__ASSET_VERSION__"></script>
-    <script src="/static/swipe-nav.js?v=__ASSET_VERSION__"></script>
+    <script src="../assets/js/icons.js?v=__ASSET_VERSION__"></script>
+    <script src="../assets/js/shell.js?v=__ASSET_VERSION__"></script>
+    <script>document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });</script>
+    <script src="static/shopping.js?v=__ASSET_VERSION__"></script>
+    <script src="static/swipe-nav.js?v=__ASSET_VERSION__"></script>
 </body>
 
 </html>

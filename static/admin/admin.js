@@ -1,38 +1,74 @@
-// ── Theme (identisch zu den anderen Dashboards) ─────────────────────
-function toggleSettingsPanel() {
-    const panel = document.getElementById('settingsPanel');
-    const overlay = document.getElementById('settingsOverlay');
-    const open = panel.classList.toggle('open');
-    overlay.classList.toggle('open', open);
-}
-function closeSettingsPanel() {
-    document.getElementById('settingsPanel').classList.remove('open');
-    document.getElementById('settingsOverlay').classList.remove('open');
-}
-document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeSettingsPanel();
-});
-
-function applyTheme(theme) {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('oxinonTheme', theme);
-    const themeIcon = document.getElementById('themeIcon');
-    const themeLabel = document.getElementById('themeStateLabel');
-    if (themeIcon) themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
-    if (themeLabel) themeLabel.textContent = theme === 'dark' ? at('onLabel') : at('offLabel');
-}
-function toggleDarkMode() {
-    const current = document.documentElement.dataset.theme || 'dark';
-    applyTheme(current === 'dark' ? 'light' : 'dark');
-}
+// ── Menü, Hell/Dunkel und Farbschema kommen aus /assets/js/shell.js ──
+// (Designvorlage oxinon). Alter Name bleibt als Alias erhalten.
+function closeSettingsPanel() { closeMenu(); }
 
 // ── Übersetzungen der Admin-Oberfläche ───────────────────────────
 const AT = {
     de: {
         subtitle: 'Widget-Konfiguration',
-        settingsHeader: 'Einstellungen',
+        menuTitle: 'Menü',
+        lookHeader: 'Darstellung', pageWidthLabel: 'Seitenbreite', widthFixed: 'Fest', widthFull: 'Fensterbreite',
         appearanceLabel: 'Erscheinungsbild',
-        darkMode: 'Dark Mode',
+        darkMode: 'Dunkelmodus',
+        languageSub: 'Spiegel und Konfiguration',
+        pagesLabel: 'Seiten',
+        navConfig: 'Konfiguration',
+        navConfigSub: 'Widgets, Raster, Veröffentlichung',
+        navMirror: 'Spiegelanzeige',
+        navShopping: 'Einkaufsliste',
+        navTodo: 'Notizen',
+        resetDefaultsSub: 'Alle Widgets, mit Rückfrage',
+        pageHeading: 'Konfiguration',
+        overviewHeading: 'Spiegel-Raster',
+        overviewEmpty: 'frei',
+        factActive: 'Aktive Widgets',
+        factCells: 'Belegte Felder',
+        factOverlap: 'Überschneidungen',
+        factLang: 'Spiegelsprache',
+        statusHeading: 'Status',
+        statusApi: 'Konfigurations-API',
+        stateOnline: 'online',
+        stateOffline: 'nicht erreichbar',
+        stateRunning: 'aktiv',
+        stateStopped: 'gestoppt',
+        stateError: 'Fehler',
+        screensLabel: 'Bildschirme',
+        filterAll: 'Alle',
+        filterOn: 'Aktiv',
+        filterOff: 'Inaktiv',
+        expandAll: 'Alle aufklappen',
+        collapseAll: 'Alle zuklappen',
+        overlapWarn: 'überschneidet sich mit',
+        publishHeading: 'Veröffentlichung',
+        staticHeading: 'Statische Spiegel-Kopie',
+        staticHint: 'Erzeugt in regelmäßigen Abständen eine eigenständige <code>index.html</code> mit eingebackenen Widget-Daten, die auch ohne Verbindung zu dieser API läuft. News-Ticker und Rotation laufen per Original-JavaScript weiter.',
+        staticAuto: 'Automatisch rendern',
+        staticInterval: 'Intervall',
+        staticFontsDir: 'Fonts-Verzeichnis',
+        staticPublishDir: 'Publish-Verzeichnis',
+        staticRenderNow: 'Jetzt rendern',
+        optional: 'optional',
+        sftpHeading: 'SFTP-Veröffentlichung',
+        sftpHint: 'Lädt jede geänderte Datei aus dem Publish-Verzeichnis automatisch per SFTP zu deinem Webspace hoch, sobald sich ihr Inhalt ändert.',
+        sftpActive: 'SFTP-Sync aktiv',
+        sftpUser: 'Benutzer',
+        sftpPassword: 'Passwort',
+        sftpPasswordPh: 'leer = Schlüssel nutzen',
+        sftpKeyFile: 'SSH-Key-Datei',
+        sftpRemoteDir: 'Remote-Verzeichnis',
+        sftpTest: 'Verbindung testen',
+        pubSaved: 'Gespeichert.',
+        pubSaveError: 'Fehler beim Speichern.',
+        pubRendering: 'Rendere …',
+        pubRendered: 'Kopie aktualisiert.',
+        pubRenderFailed: 'Rendern fehlgeschlagen.',
+        pubTesting: 'Teste Verbindung …',
+        pubTestOk: 'Verbindung erfolgreich.',
+        pubTestFailed: 'Verbindung fehlgeschlagen.',
+        pubNever: 'noch nie',
+        pubLastRender: 'zuletzt gerendert',
+        pubLastUpload: 'letzter Upload',
+        footNote: 'Einstellungen landen in config.json und werden vom Spiegel innerhalb von 60 s übernommen. Hell/Dunkel und Seitenbreite gelten nur für diesen Browser.',
         onLabel: 'An',
         offLabel: 'Aus',
         mirrorSectionLabel: 'Spiegelanzeige',
@@ -40,21 +76,22 @@ const AT = {
         configSectionLabel: 'Konfiguration',
         resetDefaults: 'Auf Standard zurücksetzen',
         previewHeading: 'Spiegel-Anzeige',
-        previewBody: 'Die Fullscreen-Anzeige läuft auf einem eigenen Port und aktualisiert sich automatisch, sobald hier gespeichert wird (Konfiguration wird alle 60\u00a0s neu geladen).',
-        openMirrorBtn: '🖥 Spiegel öffnen',
+        previewBody: 'Die Fullscreen-Anzeige läuft auf einem eigenen Port und übernimmt gespeicherte Änderungen automatisch (Konfiguration wird alle 60\u00a0s neu geladen).',
+        openMirrorBtn: 'Spiegel öffnen',
         widgetsHeading: 'Widgets',
-        saveBtn: '💾 Speichern',
+        saveBtn: 'Speichern',
         resetConfirm: 'Wirklich alle Widgets auf die Standardeinstellungen zurücksetzen?',
-        saveOk: 'Gespeichert ✓',
+        saveOk: 'Gespeichert',
         saveErrorGeneric: 'Fehler beim Speichern.',
         saveServerUnreachable: 'Server nicht erreichbar.',
         posLabel: (r, c) => `Zeile ${r} · Spalte ${c}`,
         activeLabel: 'Aktiv',
+        positionLabel: 'Position im Raster',
         titleLabel: 'Titel',
         titlePlaceholder: 'Leer lassen = automatische Übersetzung',
         widthLabel: 'Breite (Anzahl Kacheln)',
         width1: '1 Kachel', width2: '2 Kacheln', width3: '3 Kacheln', width4: '4 Kacheln (ganze Reihe)',
-        searchBtn: '🔍 Suchen',
+        searchBtn: 'Suchen',
         searching: 'Suche …',
         noResults: 'Keine Treffer.',
         searchFailed: 'Suche fehlgeschlagen.',
@@ -77,6 +114,9 @@ const AT = {
         widgetTitle_defcon: 'DEFCON-Einschätzung',
         widgetTitle_compliments: 'Komplimente',
         widgetTitle_envSensor: 'Umweltstation',
+        widgetTitle_aiWidget: 'KI-Widget',
+        widgetTitle_aiLight: 'KI-Widget Ampel',
+        widgetTitle_aiScore: 'KI-Widget Score-Index',
         widgetTitle_shoppingList: 'Einkaufsliste',
 
         clockDateFormatLabel: 'Datumsformat (Locale)',
@@ -165,6 +205,16 @@ const AT = {
         envUrlLabel: 'Sensor-Adresse',
         envHint: 'Adresse deiner T-Display-S3-Umweltstation, z.B. <code>http://192.168.1.50/api/status</code> (die IP wird beim Boot des Geräts auf dessen Display angezeigt). Zeigt Temperatur, Luftfeuchtigkeit, Luftdruck, Luftqualitätsindex (IAQ) und den Erschütterungs-/Erdbeben-Status. Kein API-Key nötig.',
 
+        aiUrlLabel: 'Adresse der KI-Quelle',
+        aiUrlSharedPlaceholder: 'leer = Adresse aus dem KI-Widget übernehmen',
+        aiStaleLabel: 'Daten gelten als veraltet nach (Sek.)',
+        aiShowAlertsToggle: 'Offene Alarme anzeigen (max. 3)',
+        aiShowValuesToggle: 'Messwerte anzeigen',
+        aiShowHeadlineToggle: 'Überschrift unter dem Score anzeigen',
+        aiHint: 'Zeigt Status und KI-Kurzfassung der Quelle. Erwartet wird der Widget-Endpunkt, z.B. <code>http://192.168.1.60:5036/api/widget</code> – es genügt auch nur <code>host:5036</code>. Abruf alle 30 Sekunden. Ist die Quelle nicht erreichbar oder sind die Messwerte älter als die eingestellte Zeit, zeigt die Kachel einen Hinweis statt alter Werte. Überschrift und Kurzfassung kommen unverändert aus der Quelle und werden nicht übersetzt.',
+        aiLightHint: 'Nur die Stufe als Ampel: Normal = grün, Beobachten = gelb, Warnung = rot, Kritisch = rot pulsierend. Bei veralteten Daten bleiben alle Lampen aus.',
+        aiScoreHint: 'Zeigt den Score-Index (Feld <code>health</code>) als große Zahl, eingefärbt nach der aktuellen Stufe.',
+
         complimentsItemsLabel: 'Komplimente (werden im Wechsel angezeigt)',
         complimentPlaceholder: 'Kompliment',
         complimentsAddBtn: '+ Kompliment hinzufügen',
@@ -173,9 +223,69 @@ const AT = {
     },
     en: {
         subtitle: 'Widget Configuration',
-        settingsHeader: 'Settings',
+        menuTitle: 'Menu',
+        lookHeader: 'Appearance', pageWidthLabel: 'Page width', widthFixed: 'Fixed', widthFull: 'Full width',
         appearanceLabel: 'Appearance',
-        darkMode: 'Dark Mode',
+        darkMode: 'Dark mode',
+        languageSub: 'Mirror and configuration',
+        pagesLabel: 'Pages',
+        navConfig: 'Configuration',
+        navConfigSub: 'Widgets, grid, publishing',
+        navMirror: 'Mirror display',
+        navShopping: 'Shopping list',
+        navTodo: 'Notes',
+        resetDefaultsSub: 'All widgets, asks first',
+        pageHeading: 'Configuration',
+        overviewHeading: 'Mirror grid',
+        overviewEmpty: 'free',
+        factActive: 'Active widgets',
+        factCells: 'Cells in use',
+        factOverlap: 'Overlaps',
+        factLang: 'Mirror language',
+        statusHeading: 'Status',
+        statusApi: 'Configuration API',
+        stateOnline: 'online',
+        stateOffline: 'unreachable',
+        stateRunning: 'running',
+        stateStopped: 'stopped',
+        stateError: 'error',
+        screensLabel: 'Screens',
+        filterAll: 'All',
+        filterOn: 'Active',
+        filterOff: 'Inactive',
+        expandAll: 'Expand all',
+        collapseAll: 'Collapse all',
+        overlapWarn: 'overlaps with',
+        publishHeading: 'Publishing',
+        staticHeading: 'Static mirror copy',
+        staticHint: 'Periodically renders a self-contained <code>index.html</code> with baked-in widget data that works without a connection to this API. News ticker and rotation keep running via the original JavaScript.',
+        staticAuto: 'Render automatically',
+        staticInterval: 'Interval',
+        staticFontsDir: 'Fonts directory',
+        staticPublishDir: 'Publish directory',
+        staticRenderNow: 'Render now',
+        optional: 'optional',
+        sftpHeading: 'SFTP publishing',
+        sftpHint: 'Uploads every changed file from the publish directory to your web space via SFTP as soon as its content changes.',
+        sftpActive: 'SFTP sync active',
+        sftpUser: 'User',
+        sftpPassword: 'Password',
+        sftpPasswordPh: 'empty = use key',
+        sftpKeyFile: 'SSH key file',
+        sftpRemoteDir: 'Remote directory',
+        sftpTest: 'Test connection',
+        pubSaved: 'Saved.',
+        pubSaveError: 'Error while saving.',
+        pubRendering: 'Rendering …',
+        pubRendered: 'Copy updated.',
+        pubRenderFailed: 'Rendering failed.',
+        pubTesting: 'Testing connection …',
+        pubTestOk: 'Connection successful.',
+        pubTestFailed: 'Connection failed.',
+        pubNever: 'never',
+        pubLastRender: 'last rendered',
+        pubLastUpload: 'last upload',
+        footNote: 'Settings are stored in config.json and picked up by the mirror within 60 s. Light/dark and page width apply to this browser only.',
         onLabel: 'On',
         offLabel: 'Off',
         mirrorSectionLabel: 'Mirror Display',
@@ -183,21 +293,22 @@ const AT = {
         configSectionLabel: 'Configuration',
         resetDefaults: 'Reset to defaults',
         previewHeading: 'Mirror Display',
-        previewBody: 'The fullscreen display runs on its own port and refreshes automatically once you save here (configuration reloads every 60\u00a0s).',
-        openMirrorBtn: '🖥 Open mirror',
+        previewBody: 'The fullscreen display runs on its own port and picks up saved changes automatically (configuration reloads every 60\u00a0s).',
+        openMirrorBtn: 'Open mirror',
         widgetsHeading: 'Widgets',
-        saveBtn: '💾 Save',
+        saveBtn: 'Save',
         resetConfirm: 'Really reset all widgets to their default settings?',
-        saveOk: 'Saved ✓',
+        saveOk: 'Saved',
         saveErrorGeneric: 'Error while saving.',
         saveServerUnreachable: 'Server unreachable.',
         posLabel: (r, c) => `Row ${r} · Column ${c}`,
         activeLabel: 'Active',
+        positionLabel: 'Position on the grid',
         titleLabel: 'Title',
         titlePlaceholder: 'Leave empty = automatic translation',
         widthLabel: 'Width (number of tiles)',
         width1: '1 tile', width2: '2 tiles', width3: '3 tiles', width4: '4 tiles (full row)',
-        searchBtn: '🔍 Search',
+        searchBtn: 'Search',
         searching: 'Searching …',
         noResults: 'No results.',
         searchFailed: 'Search failed.',
@@ -220,6 +331,9 @@ const AT = {
         widgetTitle_defcon: 'DEFCON Assessment',
         widgetTitle_compliments: 'Compliments',
         widgetTitle_envSensor: 'Environment Station',
+        widgetTitle_aiWidget: 'AI Widget',
+        widgetTitle_aiLight: 'AI Widget Traffic Light',
+        widgetTitle_aiScore: 'AI Widget Score Index',
         widgetTitle_shoppingList: 'Shopping List',
 
         clockDateFormatLabel: 'Date format (locale)',
@@ -308,6 +422,16 @@ const AT = {
         envUrlLabel: 'Sensor address',
         envHint: 'Address of your T-Display-S3 environment station, e.g. <code>http://192.168.1.50/api/status</code> (the IP is shown on the device\'s display at boot). Shows temperature, humidity, air pressure, an air-quality index (IAQ), and the vibration/earthquake status. No API key needed.',
 
+        aiUrlLabel: 'AI source address',
+        aiUrlSharedPlaceholder: 'empty = use the address from the AI widget',
+        aiStaleLabel: 'Treat data as outdated after (sec.)',
+        aiShowAlertsToggle: 'Show open alerts (max. 3)',
+        aiShowValuesToggle: 'Show measured values',
+        aiShowHeadlineToggle: 'Show headline below the score',
+        aiHint: 'Shows the status and AI summary of the source. Expects the widget endpoint, e.g. <code>http://192.168.1.60:5036/api/widget</code> – just <code>host:5036</code> works too. Polled every 30 seconds. If the source is unreachable or the readings are older than the configured time, the tile shows a notice instead of old values. Headline and summary come unchanged from the source and are not translated.',
+        aiLightHint: 'Only the level as a traffic light: Normal = green, Watch = yellow, Warning = red, Critical = pulsing red. With outdated data all lamps stay off.',
+        aiScoreHint: 'Shows the score index (field <code>health</code>) as a large number, colored by the current level.',
+
         complimentsItemsLabel: 'Compliments (shown in rotation)',
         complimentPlaceholder: 'Compliment',
         complimentsAddBtn: '+ Add compliment',
@@ -325,26 +449,24 @@ function at(key, ...args) {
 
 function applyAdminLanguage(lang) {
     adminLang = (lang === 'en') ? 'en' : 'de';
-    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-    set('txtSubtitle', at('subtitle'));
-    set('txtSettingsHeader', at('settingsHeader'));
-    set('txtAppearanceLabel', at('appearanceLabel'));
-    set('txtDarkMode', at('darkMode'));
-    set('txtMirrorSectionLabel', at('mirrorSectionLabel'));
-    set('txtLanguageLabel', at('languageLabel'));
-    set('txtConfigSectionLabel', at('configSectionLabel'));
-    set('txtResetDefaults', at('resetDefaults'));
-    set('txtPreviewHeading', at('previewHeading'));
-    set('txtPreviewBody', at('previewBody'));
-    set('txtOpenMirrorBtn', at('openMirrorBtn'));
-    set('txtWidgetsHeading', at('widgetsHeading'));
-    set('txtSaveBtn', at('saveBtn'));
-    const themeLabel = document.getElementById('themeStateLabel');
-    if (themeLabel) {
-        const isDark = document.documentElement.dataset.theme === 'dark';
-        themeLabel.textContent = isDark ? at('onLabel') : at('offLabel');
-    }
+    document.documentElement.lang = adminLang;
+    const dict = AT[adminLang];
+    document.querySelectorAll('[data-at]').forEach(el => {
+        const v = dict[el.dataset.at];
+        if (typeof v === 'string') el.textContent = v;
+    });
+    document.querySelectorAll('[data-at-html]').forEach(el => {
+        const v = dict[el.dataset.atHtml];
+        if (typeof v === 'string') el.innerHTML = v;
+    });
+    document.querySelectorAll('[data-at-attr]').forEach(el => el.dataset.atAttr.split(';').forEach(pair => {
+        const [attr, key] = pair.split(':').map(x => x.trim());
+        if (attr && typeof dict[key] === 'string') el.setAttribute(attr, dict[key]);
+    }));
+    document.title = `Magic Mirror 3000 · ${at('pageHeading')}`;
+    updateToggleAllLabel();
     if (currentConfig) renderWidgetList();
+    if (window.mmPublishRefresh) window.mmPublishRefresh();
 }
 
 // ── Sprache (wirkt auf Spiegelanzeige UND diese Konfigurationsseite) ──
@@ -353,7 +475,7 @@ async function changeMirrorLanguage(lang) {
     if (!currentConfig) return;
     currentConfig.language = lang;
     try {
-        await fetch('/api/config', {
+        await fetch('api/config', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(currentConfig),
@@ -383,21 +505,37 @@ function positionLabel(pos) {
     return m ? at('posLabel', m[1], m[2]) : '–';
 }
 
+// Linien-Icons der Designvorlage (assets/js/icons.js), Reihenfolge = Liste
 const WIDGET_ICONS = {
-    clock: '🕐', calendar: '📅', weather: '🌤', news: '📰', crypto: '💰',
-    stocks: '📈', todo: '📝', quote: '💬', serverStatus: '🖥', warnings: '⚠️',
-    airQuality: '🌬️', elbePegel: '🌊', ews: '✈️', defcon: '🚨', compliments: '💌',
-    envSensor: '📡',
-    shoppingList: '🛒',
+    clock: 'clock', calendar: 'calendar', weather: 'sun', news: 'document', crypto: 'chart',
+    stocks: 'chart-hx', todo: 'edit', quote: 'mail', serverStatus: 'server', warnings: 'warning',
+    airQuality: 'fan', elbePegel: 'droplet', ews: 'globe', defcon: 'bell', compliments: 'user',
+    envSensor: 'thermometer',
+    aiWidget: 'dashboard', aiLight: 'record', aiScore: 'bars',
+    shoppingList: 'check',
 };
 const WIDGET_IDS = Object.keys(WIDGET_ICONS);
 
 let currentConfig = null;
 
 // ── Config laden ─────────────────────────────────────────────────
+function setApiStatus(ok) {
+    const dot = document.getElementById('ovApiDot');
+    const badge = document.getElementById('ovApiBadge');
+    if (dot) dot.className = 'status-dot ' + (ok ? 'ok' : 'error');
+    if (badge) badge.textContent = at(ok ? 'stateOnline' : 'stateOffline');
+}
+
 async function loadConfig() {
-    const res = await fetch('/api/config');
-    const data = await res.json();
+    let data = null;
+    try {
+        const res = await fetch('api/config', { cache: 'no-store' });
+        data = await res.json();
+    } catch (e) {
+        setApiStatus(false);
+        return;
+    }
+    setApiStatus(!!data.ok);
     if (data.ok) {
         currentConfig = data.config;
         const langSelect = document.getElementById('mirrorLanguageSelect');
@@ -411,7 +549,7 @@ async function saveConfig() {
     const msgEl = document.getElementById('save-msg');
     collectFormIntoConfig();
     try {
-        const res = await fetch('/api/config', {
+        const res = await fetch('api/config', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(currentConfig),
@@ -420,6 +558,8 @@ async function saveConfig() {
         if (result.ok) {
             msgEl.textContent = at('saveOk');
             msgEl.className = 'mm-save-msg ok';
+            setApiStatus(true);
+            renderOverview();
         } else {
             msgEl.textContent = result.msg || at('saveErrorGeneric');
             msgEl.className = 'mm-save-msg error';
@@ -427,13 +567,16 @@ async function saveConfig() {
     } catch (e) {
         msgEl.textContent = at('saveServerUnreachable');
         msgEl.className = 'mm-save-msg error';
+        setApiStatus(false);
     }
+    const bar = document.getElementById('saveBar');
+    if (bar) { bar.classList.add('flash'); setTimeout(() => bar.classList.remove('flash'), 4000); }
     setTimeout(() => { msgEl.textContent = ''; }, 4000);
 }
 
 async function resetConfig() {
     if (!confirm(at('resetConfirm'))) return;
-    const res = await fetch('/api/config/reset', { method: 'POST' });
+    const res = await fetch('api/config/reset', { method: 'POST' });
     const data = await res.json();
     if (data.ok) {
         currentConfig = data.config;
@@ -446,7 +589,7 @@ async function resetConfig() {
 }
 
 function openMirrorPreview() {
-    const url = `${location.protocol}//${location.hostname}:${window.MM_MIRROR_PORT}`;
+    const url = window.MM_BASE ? window.MM_BASE + 'spiegel/' : `${location.protocol}//${location.hostname}:${window.MM_MIRROR_PORT}`;
     window.open(url, '_blank');
 }
 
@@ -468,6 +611,9 @@ function selectPosition(widgetId, pos) {
         c.classList.toggle('active', c.dataset.pos === pos);
     });
     document.getElementById(`pos-label-${widgetId}`).textContent = positionLabel(pos);
+    const badge = document.getElementById(`pos-badge-${widgetId}`);
+    if (badge) badge.textContent = positionLabel(pos) + spanSuffix(liveWidgetState(widgetId));
+    renderOverview();
 }
 
 function widthSelectHtml(wcfg) {
@@ -561,7 +707,7 @@ function widgetSpecificFields(id, wcfg) {
                 <label>${at('weatherLocationLabel')}</label>
                 <div class="mm-location-search">
                     <input type="text" id="weather-location-input" placeholder="${at('weatherLocationPlaceholder')}" value="">
-                    <button type="button" onclick="searchWeatherLocation()">${at('searchBtn')}</button>
+                    <button type="button" class="btn btn-ghost mm-btn-sm" onclick="searchWeatherLocation()">${at('searchBtn')}</button>
                 </div>
                 <div class="mm-location-results" id="weather-location-results"></div>
                 <div class="mm-location-current" id="weather-location-current">
@@ -621,7 +767,7 @@ function widgetSpecificFields(id, wcfg) {
                     </div>
                     ${rows}
                 </div>
-                <button type="button" class="mm-list-add-btn" onclick="addNewsSourceRow()">${at('newsAddSourceBtn')}</button>
+                <button type="button" class="btn btn-ghost mm-btn-sm mm-list-add-btn" onclick="addNewsSourceRow()">${at('newsAddSourceBtn')}</button>
             </div>
             <div class="mm-form-grid">
                 ${widthSelectHtml(wcfg)}
@@ -652,7 +798,7 @@ function widgetSpecificFields(id, wcfg) {
                 <div class="mm-tags" id="crypto-tags">
                     ${tags}
                     <input type="text" id="crypto-tag-input" placeholder="${at('cryptoAddPlaceholder')}" onkeydown="onCryptoTagKeydown(event)">
-                    <button type="button" class="mm-tags-add-btn" onclick="addCryptoTagFromInput()">${at('cryptoAddBtn')}</button>
+                    <button type="button" class="btn btn-ghost mm-btn-sm mm-tags-add-btn" onclick="addCryptoTagFromInput()">${at('cryptoAddBtn')}</button>
                 </div>
                 <div class="mm-hint">${at('cryptoHint')}</div>
             </div>
@@ -682,7 +828,7 @@ function widgetSpecificFields(id, wcfg) {
                 <div class="mm-list-editor" id="shopping-item-list">
                     ${rows}
                 </div>
-                <button type="button" class="mm-list-add-btn" onclick="addShoppingItemRow()">${at('shoppingAddBtn')}</button>
+                <button type="button" class="btn btn-ghost mm-btn-sm mm-list-add-btn" onclick="addShoppingItemRow()">${at('shoppingAddBtn')}</button>
             </div>
             ${widthSelectHtml(wcfg)}
             <div class="mm-hint">${at('shoppingHint')}</div>`;
@@ -703,7 +849,7 @@ function widgetSpecificFields(id, wcfg) {
                 <div class="mm-list-editor" id="todo-item-list">
                     ${rows}
                 </div>
-                <button type="button" class="mm-list-add-btn" onclick="addTodoItemRow()">${at('todoAddBtn')}</button>
+                <button type="button" class="btn btn-ghost mm-btn-sm mm-list-add-btn" onclick="addTodoItemRow()">${at('todoAddBtn')}</button>
             </div>
             <div class="mm-hint">${at('todoHint')}</div>`;
     }
@@ -719,7 +865,7 @@ function widgetSpecificFields(id, wcfg) {
                 <div class="mm-tags" id="stock-tags">
                     ${tags}
                     <input type="text" id="stock-tag-input" placeholder="${at('stocksAddPlaceholder')}" onkeydown="onStockTagKeydown(event)">
-                    <button type="button" class="mm-tags-add-btn" onclick="addStockTagFromInput()">${at('stocksAddBtn')}</button>
+                    <button type="button" class="btn btn-ghost mm-btn-sm mm-tags-add-btn" onclick="addStockTagFromInput()">${at('stocksAddBtn')}</button>
                 </div>
                 <div class="mm-hint">${at('stocksHint')}</div>
             </div>`;
@@ -745,7 +891,7 @@ function widgetSpecificFields(id, wcfg) {
                     </div>
                     ${rows}
                 </div>
-                <button type="button" class="mm-list-add-btn" onclick="addQuoteItemRow()">${at('quoteAddBtn')}</button>
+                <button type="button" class="btn btn-ghost mm-btn-sm mm-list-add-btn" onclick="addQuoteItemRow()">${at('quoteAddBtn')}</button>
             </div>
             ${widthSelectHtml(wcfg)}`;
     }
@@ -770,14 +916,14 @@ function widgetSpecificFields(id, wcfg) {
             <div class="mm-form-row">
                 <label>${at('warnLocationLabel')}</label>
                 <div class="mm-quick-cities">
-                    <button type="button" onclick='selectWarningsLocation({"label":"Hamburg","ars":"020000000000"})'>Hamburg</button>
-                    <button type="button" onclick='selectWarningsLocation({"label":"Berlin","ars":"110000000000"})'>Berlin</button>
-                    <button type="button" onclick='selectWarningsLocation({"label":"München, Kreisfreie Stadt München, Bayern","ars":"091620000000"})'>München</button>
-                    <button type="button" onclick='selectWarningsLocation({"label":"Bremen","ars":"040110000000"})'>Bremen</button>
+                    <button type="button" class="mm-chip-btn" onclick='selectWarningsLocation({"label":"Hamburg","ars":"020000000000"})'>Hamburg</button>
+                    <button type="button" class="mm-chip-btn" onclick='selectWarningsLocation({"label":"Berlin","ars":"110000000000"})'>Berlin</button>
+                    <button type="button" class="mm-chip-btn" onclick='selectWarningsLocation({"label":"München, Kreisfreie Stadt München, Bayern","ars":"091620000000"})'>München</button>
+                    <button type="button" class="mm-chip-btn" onclick='selectWarningsLocation({"label":"Bremen","ars":"040110000000"})'>Bremen</button>
                 </div>
                 <div class="mm-location-search">
                     <input type="text" id="warnings-location-input" placeholder="${at('warnOtherLocationPlaceholder')}" value="">
-                    <button type="button" onclick="searchWarningsLocation()">${at('searchBtn')}</button>
+                    <button type="button" class="btn btn-ghost mm-btn-sm" onclick="searchWarningsLocation()">${at('searchBtn')}</button>
                 </div>
                 <div class="mm-location-results" id="warnings-location-results"></div>
                 <div class="mm-location-current" id="warnings-location-current">
@@ -796,7 +942,7 @@ function widgetSpecificFields(id, wcfg) {
                 <label>${at('aqiLocationLabel')}</label>
                 <div class="mm-location-search">
                     <input type="text" id="airquality-location-input" placeholder="${at('weatherLocationPlaceholder')}" value="">
-                    <button type="button" onclick="searchAirQualityLocation()">${at('searchBtn')}</button>
+                    <button type="button" class="btn btn-ghost mm-btn-sm" onclick="searchAirQualityLocation()">${at('searchBtn')}</button>
                 </div>
                 <div class="mm-location-results" id="airquality-location-results"></div>
                 <div class="mm-location-current" id="airquality-location-current">
@@ -855,6 +1001,28 @@ function widgetSpecificFields(id, wcfg) {
             <div class="mm-hint">${at('envHint')}</div>`;
     }
 
+    if (id === 'aiWidget' || id === 'aiLight' || id === 'aiScore') {
+        const sw = (field, checked, label) => `
+            <div class="mm-switch-row">
+                <label class="mm-switch"><input type="checkbox" data-field="${field}" ${checked ? 'checked' : ''}><span class="mm-switch-slider"></span></label>
+                <span class="mm-switch-label">${at(label)}</span>
+            </div>`;
+        return `
+            ${titleFieldHtml(wcfg)}
+            <div class="mm-form-row">
+                <label>${at('aiUrlLabel')}</label>
+                <input type="text" data-field="url" placeholder="${id === 'aiWidget' ? 'http://192.168.1.60:5036/api/widget' : at('aiUrlSharedPlaceholder')}" value="${escapeHtml(wcfg.url || '')}">
+            </div>
+            ${widthSelectHtml(wcfg)}
+            ${id === 'aiWidget' ? sw('showAlerts', wcfg.showAlerts !== false, 'aiShowAlertsToggle') + sw('showValues', !!wcfg.showValues, 'aiShowValuesToggle') : ''}
+            ${id === 'aiScore' ? sw('showHeadline', wcfg.showHeadline !== false, 'aiShowHeadlineToggle') : ''}
+            <div class="mm-form-row">
+                <label>${at('aiStaleLabel')}</label>
+                <input type="number" min="60" max="86400" data-field="staleAfterSec" value="${wcfg.staleAfterSec ?? 300}">
+            </div>
+            <div class="mm-hint">${at(id === 'aiLight' ? 'aiLightHint' : id === 'aiScore' ? 'aiScoreHint' : 'aiHint')}</div>`;
+    }
+
     if (id === 'compliments') {
         const items = wcfg.items || [];
         const rows = items.map((text) => `
@@ -869,7 +1037,7 @@ function widgetSpecificFields(id, wcfg) {
                 <div class="mm-list-editor" id="compliment-item-list">
                     ${rows}
                 </div>
-                <button type="button" class="mm-list-add-btn" onclick="addComplimentRow()">${at('complimentsAddBtn')}</button>
+                <button type="button" class="btn btn-ghost mm-btn-sm mm-list-add-btn" onclick="addComplimentRow()">${at('complimentsAddBtn')}</button>
             </div>
             <div class="mm-form-grid">
                 <div class="mm-form-row">
@@ -892,7 +1060,7 @@ async function searchAirQualityLocation() {
     if (!query) return;
     resultsEl.innerHTML = `<div class="mm-empty">${at('searching')}</div>`;
     try {
-        const res = await fetch('/api/geocode?q=' + encodeURIComponent(query));
+        const res = await fetch('api/geocode?q=' + encodeURIComponent(query));
         const data = await res.json();
         if (!data.ok || !data.results.length) {
             resultsEl.innerHTML = `<div class="mm-empty">${at('noResults')}</div>`;
@@ -1023,7 +1191,7 @@ async function searchWeatherLocation() {
     if (!query) return;
     resultsEl.innerHTML = `<div class="mm-empty">${at('searching')}</div>`;
     try {
-        const res = await fetch('/api/geocode?q=' + encodeURIComponent(query));
+        const res = await fetch('api/geocode?q=' + encodeURIComponent(query));
         const data = await res.json();
         if (!data.ok || !data.results.length) {
             resultsEl.innerHTML = `<div class="mm-empty">${at('noResults')}</div>`;
@@ -1055,7 +1223,7 @@ async function searchWarningsLocation() {
     if (!query) return;
     resultsEl.innerHTML = `<div class="mm-empty">${at('searching')}</div>`;
     try {
-        const res = await fetch('/api/ags-search?q=' + encodeURIComponent(query));
+        const res = await fetch('api/ags-search?q=' + encodeURIComponent(query));
         const data = await res.json();
         if (!data.ok || !data.results.length) {
             resultsEl.innerHTML = `<div class="mm-empty">${data.msg || at('noResults')}</div>`;
@@ -1108,28 +1276,167 @@ function removeCryptoTag(btn) {
     btn.closest('.mm-tag').remove();
 }
 
+// Aufgeklappte Widgets merken (nur in diesem Tab), damit ein Sprachwechsel
+// oder Speichern die offenen Panels nicht zuklappt.
+const openWidgets = new Set();
+let widgetFilter = 'all';
+
 function renderWidgetList() {
     const list = document.getElementById('widget-list');
     const widgets = currentConfig.widgets;
     list.innerHTML = WIDGET_IDS.map(id => {
         const wcfg = widgets[id] || {};
-        const icon = WIDGET_ICONS[id];
         const title = at(`widgetTitle_${id}`);
+        const open = openWidgets.has(id);
         return `
-            <div class="mm-widget-card" data-widget-card="${id}">
+            <section class="panel mm-widget${open ? ' open' : ''}" data-widget-card="${id}" data-enabled="${wcfg.enabled ? '1' : '0'}" id="widget-${id}">
                 <div class="mm-widget-head">
-                    <div class="mm-widget-head-title"><span class="icon">${icon}</span> ${title}</div>
-                    <div class="mm-switch-row">
-                        <label class="mm-switch"><input type="checkbox" data-field="enabled" ${wcfg.enabled ? 'checked' : ''}><span class="mm-switch-slider"></span></label>
-                        <span class="mm-switch-label">${at('activeLabel')}</span>
+                    <button type="button" class="mm-widget-toggle" aria-expanded="${open}" aria-controls="widget-content-${id}" onclick="toggleWidget('${id}')">
+                        <span class="mm-widget-icon">${icon(WIDGET_ICONS[id])}</span>
+                        <h3>${title}</h3>
+                        <span class="mm-chevron" aria-hidden="true">›</span>
+                    </button>
+                    <span class="badge mm-pos-badge" id="pos-badge-${id}">${positionLabel(wcfg.position)}${spanSuffix(wcfg)}</span>
+                    <span class="chip warn mm-overlap-chip" id="overlap-chip-${id}" hidden></span>
+                    <label class="mm-switch" title="${at('activeLabel')}">
+                        <input type="checkbox" data-field="enabled" ${wcfg.enabled ? 'checked' : ''} aria-label="${at('activeLabel')}: ${escapeHtml(title)}">
+                        <span class="mm-switch-slider"></span>
+                    </label>
+                </div>
+                <div class="mm-widget-content" id="widget-content-${id}">
+                    <div class="mm-widget-pos">
+                        <span class="mm-field-label">${at('positionLabel')}</span>
+                        ${posPickerHtml(id, wcfg.position)}
                     </div>
-                    ${posPickerHtml(id, wcfg.position)}
+                    <div class="mm-widget-body" data-widget-body="${id}">
+                        ${widgetSpecificFields(id, wcfg)}
+                    </div>
                 </div>
-                <div class="mm-widget-body" data-widget-body="${id}">
-                    ${widgetSpecificFields(id, wcfg)}
-                </div>
-            </div>`;
+            </section>`;
     }).join('');
+    applyWidgetFilter();
+    renderOverview();
+}
+
+function spanSuffix(wcfg) {
+    const span = Number(wcfg.span) || 1;
+    return span > 1 ? ` · ${span}×` : '';
+}
+
+function toggleWidget(id, force) {
+    const card = document.querySelector(`[data-widget-card="${id}"]`);
+    if (!card) return;
+    const open = force != null ? force : !card.classList.contains('open');
+    card.classList.toggle('open', open);
+    card.querySelector('.mm-widget-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) openWidgets.add(id); else openWidgets.delete(id);
+    updateToggleAllLabel();
+}
+
+function visibleWidgetIds() {
+    return [...document.querySelectorAll('.mm-widget')].filter(c => !c.hidden).map(c => c.dataset.widgetCard);
+}
+
+function toggleAllWidgets() {
+    const ids = visibleWidgetIds();
+    const anyClosed = ids.some(id => !openWidgets.has(id));
+    ids.forEach(id => toggleWidget(id, anyClosed));
+}
+
+function updateToggleAllLabel() {
+    const btn = document.getElementById('toggleAllBtn');
+    if (!btn) return;
+    const ids = visibleWidgetIds();
+    const allOpen = ids.length && ids.every(id => openWidgets.has(id));
+    btn.textContent = at(allOpen ? 'collapseAll' : 'expandAll');
+}
+
+function setWidgetFilter(f) {
+    widgetFilter = f;
+    document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === f ? 'true' : 'false'));
+    applyWidgetFilter();
+}
+
+function applyWidgetFilter() {
+    document.querySelectorAll('.mm-widget').forEach(card => {
+        const on = card.dataset.enabled === '1';
+        card.hidden = (widgetFilter === 'on' && !on) || (widgetFilter === 'off' && on);
+    });
+    updateToggleAllLabel();
+}
+
+// ── Raster-Übersicht (Live-Vorschau der Belegung im 4×4-Raster) ──────
+// Liest den aktuellen Formularzustand (Aktiv, Position, Breite), nicht nur
+// die gespeicherte Konfiguration -- so sieht man Überschneidungen schon
+// vor dem Speichern.
+function liveWidgetState(id) {
+    const wcfg = (currentConfig && currentConfig.widgets[id]) || {};
+    const card = document.querySelector(`[data-widget-card="${id}"]`);
+    const enabledEl = card && card.querySelector('[data-field="enabled"]');
+    const spanEl = card && card.querySelector('[data-widget-body] [data-field="span"]');
+    return {
+        enabled: enabledEl ? enabledEl.checked : !!wcfg.enabled,
+        position: wcfg.position,
+        span: Math.max(1, Math.min(GRID_COLS, Number(spanEl ? spanEl.value : wcfg.span) || 1)),
+    };
+}
+
+function renderOverview() {
+    const grid = document.getElementById('ovGrid');
+    if (!grid || !currentConfig) return;
+    const occupancy = {};   // "r-c" -> [ids]
+    const placed = [];
+    WIDGET_IDS.forEach(id => {
+        const st = liveWidgetState(id);
+        if (!st.enabled) return;
+        const m = /^r(\d+)-c(\d+)$/.exec(st.position || '');
+        if (!m) return;
+        const r = Number(m[1]), c = Number(m[2]);
+        const span = Math.min(st.span, GRID_COLS - c + 1);
+        placed.push({ id, r, c, span });
+        for (let k = 0; k < span; k++) (occupancy[`${r}-${c + k}`] = occupancy[`${r}-${c + k}`] || []).push(id);
+    });
+    const overlapping = new Set();
+    Object.values(occupancy).forEach(ids => { if (ids.length > 1) ids.forEach(i => overlapping.add(i)); });
+
+    let html = '';
+    for (let r = 1; r <= GRID_ROWS; r++) {
+        for (let c = 1; c <= GRID_COLS; c++) {
+            if (!occupancy[`${r}-${c}`]) html += `<span class="mm-ov-free" style="grid-row:${r};grid-column:${c}">${at('overviewEmpty')}</span>`;
+        }
+    }
+    placed.forEach(p => {
+        const cls = overlapping.has(p.id) ? ' overlap' : '';
+        html += `<button type="button" class="mm-ov-item${cls}" style="grid-row:${p.r};grid-column:${p.c} / span ${p.span}" onclick="jumpToWidget('${p.id}')" title="${escapeHtml(at('widgetTitle_' + p.id))}">
+            <span class="mm-ic">${icon(WIDGET_ICONS[p.id])}</span><span class="mm-ov-name">${escapeHtml(at('widgetTitle_' + p.id))}</span></button>`;
+    });
+    grid.innerHTML = html;
+
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('ovActive', `${placed.length} / ${WIDGET_IDS.length}`);
+    set('ovCells', `${Object.keys(occupancy).length} / ${GRID_ROWS * GRID_COLS}`);
+    set('ovOverlap', String(overlapping.size ? Object.values(occupancy).filter(ids => ids.length > 1).length : 0));
+    set('ovLang', adminLang === 'en' ? 'English' : 'Deutsch');
+    const ovFact = document.getElementById('ovOverlap');
+    if (ovFact) ovFact.closest('.fact').classList.toggle('warn', overlapping.size > 0);
+
+    // Kennzeichnung direkt am Widget-Panel
+    WIDGET_IDS.forEach(id => {
+        const chip = document.getElementById(`overlap-chip-${id}`);
+        if (!chip) return;
+        if (!overlapping.has(id)) { chip.hidden = true; return; }
+        const others = new Set();
+        Object.values(occupancy).forEach(ids => { if (ids.includes(id)) ids.forEach(o => { if (o !== id) others.add(o); }); });
+        chip.textContent = `${at('overlapWarn')} ${[...others].map(o => at('widgetTitle_' + o)).join(', ')}`;
+        chip.hidden = false;
+    });
+}
+
+function jumpToWidget(id) {
+    if (widgetFilter !== 'all') setWidgetFilter('all');
+    toggleWidget(id, true);
+    const card = document.getElementById(`widget-${id}`);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ── Formular → Config zurückschreiben ───────────────────────────
@@ -1168,6 +1475,12 @@ function collectFormIntoConfig() {
 
         if (id === 'envSensor') {
             wcfg.span = Number(wcfg.span) || 1;
+        }
+
+        if (id === 'aiWidget' || id === 'aiLight' || id === 'aiScore') {
+            wcfg.span = Number(wcfg.span) || 1;
+            wcfg.url = (wcfg.url || '').trim();
+            wcfg.staleAfterSec = Math.max(60, Number(wcfg.staleAfterSec) || 300);
         }
 
         if (id === 'compliments') {
@@ -1241,8 +1554,40 @@ function collectFormIntoConfig() {
     });
 }
 
+// Änderungen an Aktiv/Breite sofort in Übersicht, Badge und Filter spiegeln
+document.addEventListener('change', e => {
+    const card = e.target.closest && e.target.closest('[data-widget-card]');
+    if (!card) return;
+    const field = e.target.dataset.field;
+    if (field === 'enabled') {
+        card.dataset.enabled = e.target.checked ? '1' : '0';
+        applyWidgetFilter();
+    }
+    if (field === 'enabled' || field === 'span') {
+        const id = card.dataset.widgetCard;
+        const badge = document.getElementById(`pos-badge-${id}`);
+        if (badge) badge.textContent = positionLabel(currentConfig.widgets[id].position) + spanSuffix(liveWidgetState(id));
+        renderOverview();
+    }
+});
+
+function tickClock() {
+    const el = document.getElementById('ovClock');
+    if (el) el.textContent = new Date().toLocaleTimeString(adminLang === 'en' ? 'en-GB' : 'de-DE', { hour: '2-digit', minute: '2-digit' });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    applyTheme(localStorage.getItem('oxinonTheme') || 'dark');
-    setTimeout(() => document.body.classList.add('loaded'), 50);
+    document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+    tickClock();
+    setInterval(tickClock, 15000);
+    // Schwebende Speichern-Leiste nur zeigen, wenn die Buttons im Seitenkopf
+    // aus dem Bild gescrollt sind.
+    const head = document.querySelector('.page-head .btns');
+    const bar = document.getElementById('saveBar');
+    if (head && bar && 'IntersectionObserver' in window) {
+        new IntersectionObserver(([e]) => bar.classList.toggle('show', !e.isIntersecting)).observe(head);
+    } else if (bar) {
+        bar.classList.add('show');
+    }
     loadConfig();
 });

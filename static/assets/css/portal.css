@@ -1,0 +1,109 @@
+/* =====================================================================
+   Web Stack – Kopfzeile, Burger-Menü und Seitenbreite wie im Portal (portal.css)
+   Auszug aus portal/assets/css/v2.css und app.css. Lokal ausgeliefert, damit die
+   Anwendung auch ohne den Proxy vollständig aussieht. Nach layout.css und
+   components.css, vor den Styles der Anwendung einbinden.
+   ===================================================================== */
+
+/* ── Burger-Menü: breiter, Einstellungen als ruhige Zeilen ─────────── */
+.settings-panel { width: min(460px, 100vw); right: calc(-1 * min(460px, 100vw) - 20px); }
+.settings-panel.open { right: 0; }
+.settings-body { gap: 14px; padding: 18px 20px 28px; }
+.settings-body > * { flex-shrink: 0; }
+.settings-footer { border-top: 1px solid var(--border); color: var(--muted); }
+.settings-section-label { padding: 6px 0 0; font-size: 12px; color: var(--muted); }
+.settings-section-label:first-child { padding-top: 0; }
+.settings-divider { margin: 4px 0; }
+.settings-row { padding: 10px 14px; }
+
+/* Einstellungszeile: Beschriftung links, Steuerelement rechts */
+.s-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.s-row > label, .s-row > span:first-child { font-size: 13.5px; }
+.s-row.nowrap { flex-wrap: nowrap; }
+.s-row .btn, .s-row .opt, .s-row .switch, .s-row .lang-sel { flex: none; white-space: nowrap; }
+.s-note { font-size: 12px; color: var(--muted); }
+
+/* Umschalter mit Optionen (Pille) */
+.opt { display: inline-flex; flex: none; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; background: var(--soft-surface); }
+.opt button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 12px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.opt button + button { border-left: 1px solid var(--border); }
+.opt button:hover { color: var(--text); }
+.opt button[aria-pressed="true"] { background: linear-gradient(135deg, var(--primary-900), var(--primary-600)); color: #fff; }
+.settings-body .btn-sm { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+.settings-body .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Einklappbare Gruppen (Menü und Seiten-Panels): <details class="s-sec"> ── */
+.settings-body:has(> .s-sec) { gap: 0; padding-top: 6px; }
+.s-sec { border-bottom: 1px solid var(--border); }
+.s-sec:last-child { border-bottom: 0; }
+.s-sec > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; list-style: none; cursor: pointer; user-select: none;
+    font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); transition: color var(--transition); }
+.s-sec > summary::-webkit-details-marker { display: none; }
+.s-sec > summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.s-sec[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.s-sec > summary:hover, .s-sec[open] > summary { color: var(--text); }
+.s-sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.s-sec > .s-body { display: flex; flex-direction: column; gap: 14px; padding: 2px 0 18px; }
+.s-sec > .s-body > * { flex-shrink: 0; }
+.s-sec > .s-body > .settings-row + .settings-row { margin-top: -6px; }
+
+/* ── Kopfzeile ─────────────────────────────────────────────────────── */
+.v2-head { gap: 18px; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); }
+.v2-head .brand-home { display: flex; align-items: center; gap: 14px; min-width: 0; color: inherit; }
+.v2-head .brand-home:hover { color: inherit; }
+.v2-head .brand-text .domain { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-head .menu-btn { margin-left: 4px; }
+
+/* Symbolleiste: eine Taste je Seite, aktive Seite im Blauverlauf */
+.v2-dots { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.v2-dots a, .v2-dots button { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0;
+    border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--field); color: var(--text-secondary); font: inherit; cursor: pointer;
+    transition: background var(--transition), color var(--transition), border-color var(--transition); }
+.v2-dots a:hover, .v2-dots button:hover { color: var(--text); border-color: var(--blue-300); }
+.v2-dots svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.v2-dots [aria-current="page"] { background: linear-gradient(135deg, var(--primary-900), var(--primary-600)); border-color: transparent; color: #fff; }
+[data-theme="dark"] .v2-dots a[aria-current="page"] { color: #fff; }
+.v2-dots .sep { width: 1px; height: 24px; margin: 0 4px; background: var(--border); }
+/* Portal, Anwendung geöffnet: welche Anwendung gerade läuft (Symbol + Name), danach ihre eigenen Symbole */
+.v2-dots .v2-cur { width: auto; gap: 8px; padding: 0 14px 0 11px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.v2-dots .v2-cur span { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+.v2-dots .v2-sub[aria-current] { color: var(--text); border-color: var(--blue-300); background: var(--soft-surface-hover); }
+.v2-dots [hidden] { display: none; }
+
+/* Benutzer-Chip */
+.v2-user { display: inline-flex; align-items: center; gap: 9px; padding: 4px 12px 4px 4px; border: 1px solid var(--border); border-radius: 30px;
+    background: var(--soft-surface); color: var(--text); font: inherit; cursor: pointer; white-space: nowrap; }
+.v2-user:hover { background: var(--soft-surface-hover); color: var(--text); }
+.v2-user .av { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-900), var(--primary-600)); color: #fff; font-size: 12px; font-weight: 700; }
+.v2-user .av svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v2-user .tx { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.v2-user .tx b { font-size: 13px; }
+.v2-user .tx small { color: var(--muted); font-size: 11px; }
+:root[data-guest] .v2-user .av { background: var(--soft-surface-hover); color: var(--text); }
+.v2-val { color: var(--text-secondary); font-size: 12.5px; text-align: right; }
+
+/* ── Seitenbreite: fest (bis 1320 px) oder Fensterbreite, umschaltbar im Menü ── */
+:root, :root[data-width="full"] { --page-w: calc(100% - 48px); }
+:root[data-width="fixed"] { --page-w: min(1320px, calc(100% - 48px)); }
+.container { padding: 18px 0 28px; }
+/* im Portal eingebettet: gleiche Breite wie das Portal (stärker als embed.css) */
+html.pw-embed[data-width="fixed"] .container { width: var(--page-w); }
+
+/* ── Schmale Fenster ──────────────────────────────────────────────── */
+@media (max-width: 900px) { .v2-head .brand-text .domain, .v2-user .tx { display: none; } .v2-user { padding: 3px; } }
+@media (max-width: 768px) { :root, :root[data-width] { --page-w: calc(100% - 28px); } }
+@media (max-width: 700px) {
+    .v2-head { gap: 10px; }
+    .v2-head .brand-text, .v2-dots .v2-cur span { display: none; }
+    .v2-dots { gap: 4px; }
+    .v2-dots a { width: 32px; height: 32px; }
+    .v2-dots .v2-cur { padding: 0 9px; }
+    .v2-dots .sep { margin: 0 1px; }
+}
+@media (max-width: 480px) {
+    .v2-dots { gap: 3px; }
+    .v2-dots a { width: 28px; height: 32px; }
+    .v2-dots .v2-cur { padding: 0 6px; }
+    .v2-dots .sep { display: none; }
+}

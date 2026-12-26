@@ -1,0 +1,79 @@
+/* =====================================================================
+   MAGIC MIRROR 3000 – Einkaufsliste (5033) und Notizen (5034)
+   Handy- und Touch-Seiten, auf layout.css + components.css der
+   Designvorlage. Große Tippflächen, schmale Spalte, nur Tokens.
+   ===================================================================== */
+* { -webkit-tap-highlight-color: transparent; }
+
+html .container.sl-wrap {   /* Breite wie überall (Menü → Seitenbreite); unten Platz für die Wisch-Punkte */
+    padding: 18px 0 calc(64px + env(safe-area-inset-bottom));
+}
+.sl-wrap .card { padding: 26px; }
+.sl-ic { display: inline-flex; width: 18px; height: 18px; }
+.sl-ic svg, .sl-checkbox svg, .sl-item-delete svg {
+    width: 100%; height: 100%; display: block;
+    stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Kopf: Zähler als Tag in Akzentfarbe statt Gelb */
+.sl-count { border-color: var(--accent); color: var(--accent); font-variant-numeric: tabular-nums; }
+.sl-count:empty { display: none; }
+
+/* Eingabe */
+.sl-add-form { display: flex; gap: 8px; }
+.sl-add-form .input { flex: 1; min-width: 0; padding: 12px 14px; font-size: 16px; background: var(--field); }
+.sl-add-btn { width: 50px; padding: 0; flex-shrink: 0; }
+.sl-add-btn .sl-ic { width: 22px; height: 22px; }
+
+/* Liste */
+.sl-list { padding: 4px 16px; min-height: 64px; }
+.sl-empty { padding: 18px 0; text-align: center; }
+.sl-section-label { margin: 14px 0 2px; }
+.sl-item {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 54px; padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+}
+.sl-item:last-child { border-bottom: 0; }
+.sl-checkbox {
+    width: 30px; height: 30px; flex-shrink: 0; padding: 5px;
+    border: 1.5px solid var(--grid2); border-radius: 50%;
+    background: var(--field); color: transparent; cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.sl-checkbox:hover { border-color: var(--blue-300); color: var(--muted); }
+.sl-item.done .sl-checkbox { border-color: transparent; background: linear-gradient(135deg, var(--primary-900), var(--primary-600)); color: #fff; }
+.sl-item-text {
+    flex: 1; min-width: 0; padding: 6px 4px;
+    font-size: 15px; line-height: 1.4; word-break: break-word;
+    border-radius: var(--radius-xs); cursor: text; outline: none;
+}
+.sl-item-text[contenteditable="true"] { background: var(--field); box-shadow: 0 0 0 2px var(--blue-300); }
+.sl-item.done .sl-item-text { color: var(--muted); text-decoration: line-through; }
+.sl-item-delete {
+    width: 34px; height: 34px; flex-shrink: 0; padding: 9px;
+    border: 1px solid transparent; border-radius: var(--radius-sm);
+    background: none; color: var(--muted); cursor: pointer;
+}
+.sl-item-delete:hover { border-color: var(--error); color: var(--error); }
+
+/* Fuß */
+.sl-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sl-status { font-size: 12.5px; color: var(--text-secondary); }
+.sl-status.busy { color: var(--accent); }
+.sl-status.error { color: var(--error); }
+
+/* Positionspunkte der Wisch-Navigation (Spiegel · Einkaufsliste · Notizen) */
+.mm-swipe-dots {
+    position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 20px;
+    background: var(--brand-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    z-index: 40;
+}
+.mm-swipe-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--grid2); transition: background var(--transition), width var(--transition); }
+.mm-swipe-dot.active { width: 18px; border-radius: 4px; background: var(--accent); }
+
+@media (max-width: 768px) {
+    .sl-wrap .card { padding: 18px; }
+}

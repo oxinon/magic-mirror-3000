@@ -36,6 +36,10 @@ mirror.
   phone-sized page (ports 5033/5034) so you can add or check off items straight from your smartphone
 - **Swipe navigation on touchscreens** — swipe left/right on a kiosk touch display to loop between the
   mirror, the shopping list and the to-do list, and edit lists directly on the screen
+- **Consistent design** – configuration page, shopping list and notes use the oxinon design template
+  (header with burger menu, glass card, panels, light/dark, page width, line icons). Everything
+  lives locally in `static/assets/` and is served by all four ports under `/assets/`, with no external
+  requests. The mirror display deliberately stays black.
 - **Automatic static snapshot publishing** — periodically export a fully self-contained HTML copy of the
   mirror and push it to a remote web server via SFTP (see [below](#static-mirror-export--sftp-publishing))
 
@@ -69,6 +73,12 @@ mirror.
 - **Environment Station** — live readings from your own T-Display-S3 sensor station: temperature, humidity,
   pressure and a self-computed air quality index (IAQ), plus an **Earthquake Alert** indicator and a
   **Digital Input** status chip (see [below](#environment-station))
+- **AI Widget** — three tiles fed by one JSON endpoint (schema `dc-monitor.widget/1`, e.g.
+  `http://<host>:5036/api/widget`): status + AI summary as text, the level as a traffic light, and a score
+  index. Free title per tile, optional open alerts and measured values, and a clear notice instead of old
+  values when the source is unreachable or its data is outdated. Like RSS, weather & co., the backend
+  holds the data (20 s cache; `/api/ai-widget`, `/api/ai-light`, `/api/ai-score` share one fetch) – the
+  mirror and the static copy never query the source directly
 - **Apocalypse Early Warning System** — tracks a cohort of business jets worldwide (ews.kylemcdonald.net by
   Kyle McDonald), warning level 1–5 based on how many are airborne at once compared to a learned baseline
 - **DEFCON assessment** — plug in your own JSON API and show all regions with their current value,

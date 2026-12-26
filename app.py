@@ -7,6 +7,10 @@ Ein Dienst, zwei Ports:
   - MIRROR_PORT(Default 5032): Fullscreen-Spiegel-Anzeige (statisch, holt sich
                                 Daten per fetch() vom API_PORT)
 
+Hinter einem Reverse-Proxy (Web Stack, Pfad /mirror/) reicht API_PORT allein:
+der Admin-Port liefert die drei Screens zusätzlich unter /spiegel/, /einkauf/
+und /notizen/ aus, alle Pfade in den Seiten sind relativ (X-Forwarded-Prefix).
+
 Konfiguration liegt als JSON unter DATA_ROOT/config.json und wird beim
 ersten Start aus config/default_config.json initialisiert.
 """
@@ -22,6 +26,7 @@ import docker as docker_sdk
 from dateutil import tz
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 from icalendar import Calendar
 
 import sftp_sync
@@ -73,7 +78,18 @@ CACHE_TTL = {
     "ews": 1200,         # 20 Minuten (Quelle aktualisiert alle 30 Minuten)
     "defcon": 300,       # 5 Minuten
     "env-sensor": 5,     # 5 Sekunden -- schnelleres Polling wegen Digital-Ein-/Ausgängen
+    "ai-widget": 20,     # 20 Sekunden -- die KI-Quelle bewertet alle 30 s neu
 }
+
+
+def cache_ttl(key):
+    """TTL zu einem Cache-Schlüssel. Viele Schlüssel tragen hinter einem ':'
+    noch ihre Parameter (z.B. 'weather:53.55:9.99:celsius:de'); maßgeblich
+    ist der Teil davor. Ohne diese Zerlegung fiel jeder solche Schlüssel
+    stillschweigend auf 60 s zurück statt auf den hier eingetragenen Wert."""
+    if key in CACHE_TTL:
+        return CACHE_TTL[key]
+    return CACHE_TTL.get(key.split(":", 1)[0], 60)
 
 
 def cache_get(key):
@@ -81,9 +97,15 @@ def cache_get(key):
     if not entry:
         return None
     ts, data = entry
-    if time.time() - ts > CACHE_TTL.get(key, 60):
+    if time.time() - ts > cache_ttl(key):
         return None
     return data
+
+
+def cache_age(key):
+    """Alter des Cache-Eintrags in Sekunden (None, wenn keiner da ist)."""
+    entry = _cache.get(key)
+    return (time.time() - entry[0]) if entry else None
 
 
 def cache_set(key, data):
@@ -265,6 +287,8 @@ OLD_DEFAULT_TITLES = {
 # ---------------------------------------------------------------------------
 api_app = Flask(__name__, static_folder=None)
 CORS(api_app, resources={r"/api/*": {"origins": "*"}})
+# Web Stack: hinter dem Proxy unter /mirror/ (X-Forwarded-Prefix) – request.script_root kennt den Pfad
+api_app.wsgi_app = ProxyFix(api_app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 mirror_app = Flask(__name__, static_folder=None)
 shopping_app = Flask(__name__, static_folder=None)
@@ -289,11 +313,10 @@ sftp_sync_service = sftp_sync.SftpSyncService(
 @api_app.route("/index.html")
 def admin_index():
     path = os.path.join(BASE_DIR, "static", "admin", "index.html")
-    with open(path, "r", encoding="utf-8") as f:
-        html = f.read()
-    html = html.replace("__MIRROR_PORT__", str(MIRROR_PORT))
-    html = html.replace("__ASSET_VERSION__", ASSET_VERSION)
-    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+    # Hinter dem Proxy (Präfix gesetzt) öffnen die Links die Screens unter /mirror/spiegel/ usw.,
+    # direkt aufgerufen (Port 5031) wie bisher auf ihren eigenen Ports.
+    root = request.script_root
+    return _render_screen_html(path, (root + "/") if root else None)
 
 
 @api_app.route("/static/<path:path>")
@@ -301,8 +324,20 @@ def admin_static(path):
     return send_from_directory(os.path.join(BASE_DIR, "static", "admin"), path)
 
 
+# ---- Gemeinsame Design-Assets (Designvorlage oxinon) ------------------------
+# CSS, Schriften, Logo, Icons und shell.js liegen einmal unter static/assets/
+# und werden von allen vier Apps unter /assets/... ausgeliefert -- so laden
+# Admin, Spiegel, Einkaufsliste und Notizen dieselben Dateien und es gibt
+# keine externen Requests (keine Google Fonts, kein CDN).
+ASSETS_DIR = os.path.join(BASE_DIR, "static", "assets")
+
+
+def _serve_asset(path):
+    return send_from_directory(ASSETS_DIR, path)
+
+
 # ---- Mirror (statisch, eigener Port) ---------------------------------------
-def _render_screen_html(path):
+def _render_screen_html(path, base=None):
     """Liest ein Screen-Template und ersetzt alle gemeinsamen Platzhalter --
     genutzt von mirror_index/shopping_index/todo_index, damit die drei
     Screens (und die Wisch-Navigation zwischen ihnen) nicht in drei leicht
@@ -314,6 +349,8 @@ def _render_screen_html(path):
     html = html.replace("__SHOPPING_PORT__", str(SHOPPING_PORT))
     html = html.replace("__TODO_PORT__", str(TODO_PORT))
     html = html.replace("__ASSET_VERSION__", ASSET_VERSION)
+    # MM_BASE: Wurzel der App, wenn alles über einen Port läuft (Proxy) – sonst null = eigene Ports
+    html = html.replace("__MM_BASE__", json.dumps(base))
     return html, 200, {"Content-Type": "text/html; charset=utf-8"}
 
 
@@ -354,6 +391,34 @@ def todo_index():
 @todo_app.route("/static/<path:path>")
 def todo_static(path):
     return send_from_directory(os.path.join(BASE_DIR, "static", "todo"), path)
+
+
+for _app in (api_app, mirror_app, shopping_app, todo_app):
+    _app.add_url_rule("/assets/<path:path>", "assets", _serve_asset)
+
+
+# ---- Alle drei Screens zusätzlich über den Admin-Port (für den Reverse-Proxy) --
+# /spiegel/, /einkauf/, /notizen/ – gleiche Seiten wie auf den eigenen Ports,
+# die API liegt dann unter derselben Adresse (MM_BASE statt API_PORT).
+SCREENS = {"spiegel": "mirror", "einkauf": "shopping", "notizen": "todo"}
+
+
+def _combined_screen(screen):
+    if screen not in SCREENS:
+        return "Not found", 404
+    path = os.path.join(BASE_DIR, "static", SCREENS[screen], "index.html")
+    return _render_screen_html(path, request.script_root + "/")
+
+
+def _combined_static(screen, path):
+    if screen not in SCREENS:
+        return "Not found", 404
+    return send_from_directory(os.path.join(BASE_DIR, "static", SCREENS[screen]), path)
+
+
+api_app.add_url_rule("/<screen>/", "combined_screen", _combined_screen)
+api_app.add_url_rule("/<screen>/index.html", "combined_screen_index", _combined_screen)
+api_app.add_url_rule("/<screen>/static/<path:path>", "combined_static", _combined_static)
 
 
 # ---------------------------------------------------------------------------
@@ -776,6 +841,144 @@ def api_env_sensor():
         return jsonify({"ok": True, **result})
     except Exception as e:
         return jsonify({"ok": False, "msg": f"Sensor-Daten nicht abrufbar: {e}"})
+
+
+# ---------------------------------------------------------------------------
+# API: KI-Widget / AI widget (Status, KI-Kurzfassung, Ampel und Score-Index).
+# Quelle ist ein JSON-Endpunkt im Schema "dc-monitor.widget/1"
+# (GET http://<host>:5036/api/widget). Drei Kacheln teilen sich dieselbe
+# Abfrage: aiWidget (Text), aiLight (Ampel), aiScore (Score-Index).
+# ---------------------------------------------------------------------------
+AI_WIDGET_IDS = ("aiWidget", "aiLight", "aiScore")
+AI_WIDGET_DEFAULT_STALE_S = 300
+AI_WIDGET_VALUE_KEYS = ("intake_c", "supply_c", "cooling_dt_k", "dp_pa",
+                        "dp_dev_pa", "supply_rh", "noise_db", "vibration_mg")
+
+
+def _ai_widget_url(widgets, wid):
+    """Adresse der Kachel; ist sie leer, wird die erste gesetzte Adresse einer
+    der anderen KI-Kacheln übernommen (man muss sie nur einmal eintragen).
+    Wird nur Host/Port angegeben, wird /api/widget ergänzt."""
+    url = ((widgets.get(wid) or {}).get("url") or "").strip()
+    if not url:
+        for other in AI_WIDGET_IDS:
+            url = ((widgets.get(other) or {}).get("url") or "").strip()
+            if url:
+                break
+    if not url:
+        return ""
+    if "://" not in url:
+        url = "http://" + url
+    scheme, rest = url.split("://", 1)
+    if "/" not in rest.rstrip("/"):
+        url = f"{scheme}://{rest.rstrip('/')}/api/widget"
+    return url
+
+
+def _ai_num(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+
+def _ai_level(value):
+    try:
+        return max(0, min(3, int(value)))
+    except (TypeError, ValueError):
+        return None
+
+
+def _ai_widget_fetch(url):
+    """Liefert (normalisierte Daten, Alter des Cache-Eintrags in s).
+
+    Wie bei RSS, Wetter & Co. hält das Backend die Daten vor
+    (cache_get/cache_set, TTL siehe CACHE_TTL["ai-widget"]): Alle drei
+    KI-Kacheln, jeder Spiegel-Browser und der statische Export lesen
+    denselben Stand, die Quelle wird höchstens einmal pro TTL abgefragt.
+    Fehler werden nicht gecacht und es wird kein alter Stand ausgeliefert."""
+    cache_key = f"ai-widget:{url}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached, cache_age(cache_key) or 0
+
+    r = requests.get(url, timeout=6)
+    r.raise_for_status()
+    data = r.json()
+    if not isinstance(data, dict):
+        raise ValueError("unexpected response")
+
+    alerts = []
+    for a in (data.get("alerts") or [])[:3]:
+        if isinstance(a, dict) and a.get("name"):
+            alerts.append({"name": str(a["name"]), "level": _ai_level(a.get("level"))})
+    raw_values = data.get("values") if isinstance(data.get("values"), dict) else {}
+    result = {
+        "rack": data.get("rack"),
+        "level": _ai_level(data.get("level")),
+        "score": _ai_num(data.get("health")),
+        "headline": data.get("headline") or "",
+        "summary": data.get("summary") or "",
+        "summarySource": data.get("summary_source"),
+        "summaryAgeS": _ai_num(data.get("summary_age_s")),
+        "summaryModel": data.get("summary_model"),
+        "alerts": alerts,
+        "values": {k: _ai_num(raw_values.get(k)) for k in AI_WIDGET_VALUE_KEYS},
+        "dataAgeS": _ai_num(data.get("data_age_s")),
+    }
+    cache_set(cache_key, result)
+    return result, 0
+
+
+def _ai_widget_response(wid):
+    cfg = load_config()
+    widgets = cfg.get("widgets", {})
+    wcfg = widgets.get(wid) or {}
+    url = _ai_widget_url(widgets, wid)
+    if not url:
+        return jsonify({"ok": False, "reason": "no_url"})
+    try:
+        stale_after = int(wcfg.get("staleAfterSec") or AI_WIDGET_DEFAULT_STALE_S)
+    except (TypeError, ValueError):
+        stale_after = AI_WIDGET_DEFAULT_STALE_S
+    stale_after = max(60, stale_after)
+
+    try:
+        result, held_s = _ai_widget_fetch(url)
+    except Exception as e:
+        return jsonify({"ok": False, "reason": "unreachable", "detail": str(e)})
+
+    # Altersangaben der Quelle um die Zeit ergänzen, die der Stand schon im
+    # Cache liegt -- sonst würden vorgehaltene Daten jünger wirken als sie sind.
+    out = dict(result)
+    held_s = max(0, held_s)
+    if out["dataAgeS"] is None:
+        out["noData"] = True
+        out["stale"] = False
+    else:
+        out["noData"] = False
+        out["dataAgeS"] = round(out["dataAgeS"] + held_s)
+        out["stale"] = out["dataAgeS"] > stale_after
+    if out["summaryAgeS"] is not None:
+        out["summaryAgeS"] = round(out["summaryAgeS"] + held_s)
+    out["staleAfterSec"] = stale_after
+    if held_s:
+        out["cached"] = True
+    return jsonify({"ok": True, **out})
+
+
+@api_app.route("/api/ai-widget")
+def api_ai_widget():
+    return _ai_widget_response("aiWidget")
+
+
+@api_app.route("/api/ai-light")
+def api_ai_light():
+    return _ai_widget_response("aiLight")
+
+
+@api_app.route("/api/ai-score")
+def api_ai_score():
+    return _ai_widget_response("aiScore")
 
 
 # ---------------------------------------------------------------------------

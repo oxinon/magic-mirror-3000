@@ -1,184 +1,228 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark" data-accent="blue" data-width="full" data-portal-width>
 
 <head>
+    <script src="/assets/js/embed.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magic Mirror 3000</title>
+    <title>Magic Mirror 3000 · Konfiguration</title>
+    <meta name="robots" content="noindex, nofollow">
+    <!-- 1. Theme und Seitenbreite sofort setzen, damit beim Laden nichts aufblitzt (Standard: dunkel, Fensterbreite) -->
     <script>
         (() => {
-            const theme = localStorage.getItem('oxinonTheme') || 'dark';
-            document.documentElement.dataset.theme = theme;
+            const h = document.documentElement;
+            window.APP_ID = 'oxinon';   // Präfix der Browser-Einstellungen: oxinonTheme, oxinonWidth, oxinonLang
+            h.dataset.accent = 'blue';
+            if (h.classList.contains('pw-embed')) return;   // im Portal: Darstellung vom Portal (embed.js)
+            const g = k => { try { return localStorage.getItem('oxinon' + k); } catch (e) { return null; } };
+            h.dataset.theme = g('Theme') || 'dark';
+            h.dataset.width = g('Width') === 'fixed' ? 'fixed' : 'full';
         })();
     </script>
-    <link rel="stylesheet" href="/static/style.css?v=__ASSET_VERSION__">
-    <link rel="stylesheet" href="/static/admin-extra.css?v=__ASSET_VERSION__">
-    <meta name="robots" content="noindex, nofollow">
+    <!-- 2. Design (Designvorlage oxinon, lokal ausgeliefert unter /assets/) -->
+    <link rel="icon" type="image/png" href="assets/img/logo.png">
+    <link rel="stylesheet" href="assets/css/layout.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="assets/css/components.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="assets/css/portal.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="static/admin.css?v=__ASSET_VERSION__">
+    <link rel="stylesheet" href="/assets/css/embed.css">
 </head>
 
 <body>
-    <div class="page-fade"></div>
 
-    <header class="brand">
-        <div class="brand-text">
-            <div class="title">MAGIC MIRROR 3000</div>
-            <div class="domain" id="txtSubtitle">Widget-Konfiguration</div>
-        </div>
-        <button type="button" class="menu-btn" id="menuBtn" aria-label="Menü öffnen" onclick="toggleSettingsPanel()">
-            <span class="menu-icon">
-                <span></span><span></span><span></span>
-            </span>
+    <!-- ═══ Header: Logo + Titel + Burger-Menü ═══ -->
+    <header class="brand v2-head">
+        <a href="./" class="brand-home" aria-label="Magic Mirror 3000">
+            <img src="assets/img/logo.png" alt="">
+            <div class="brand-text">
+                <div class="title">Web Stack</div>
+                <div class="domain" data-at="subtitle">Widget-Konfiguration</div>
+            </div>
+        </a>
+        <nav class="v2-dots" id="dots" aria-label="Seiten">
+            <a href="/app/" class="v2-portal" data-portal hidden title="Portal" aria-label="Portal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.2"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/></svg></a>
+            <span class="sep" data-portal hidden aria-hidden="true"></span>
+            <a href="./" class="v2-cur" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="6" ry="7.5"/><path d="M9.5 7.5c.6-1.2 1.6-1.9 2.8-2.1"/><path d="M12 17.5V21M8.5 21h7"/></svg><span>Magic Mirror</span></a>
+            <a href="./" class="v2-sub" aria-current="true" title="Konfiguration" aria-label="Konfiguration" data-at-attr="title:navConfig;aria-label:navConfig" data-icon="settings"></a>
+            <a href="#" data-port="MM_MIRROR_PORT" class="v2-sub" title="Spiegelanzeige" aria-label="Spiegelanzeige" data-at-attr="title:navMirror;aria-label:navMirror" data-icon="grid"></a>
+            <a href="#" data-port="MM_SHOPPING_PORT" class="v2-sub" title="Einkaufsliste" aria-label="Einkaufsliste" data-at-attr="title:navShopping;aria-label:navShopping" data-icon="check"></a>
+            <a href="#" data-port="MM_TODO_PORT" class="v2-sub" title="Notizen" aria-label="Notizen" data-at-attr="title:navTodo;aria-label:navTodo" data-icon="edit"></a>
+        </nav>
+        <button type="button" class="menu-btn" aria-label="Menü öffnen" aria-controls="menuPanel" aria-expanded="false" onclick="toggleMenu()">
+            <span class="menu-icon"><span></span><span></span><span></span></span>
         </button>
     </header>
 
-    <div class="settings-overlay" id="settingsOverlay" onclick="closeSettingsPanel()"></div>
-    <div class="settings-panel" id="settingsPanel">
+    <!-- ═══ Seitenpanel (Burger-Menü) ═══ -->
+    <div class="settings-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+    <aside class="settings-panel" id="menuPanel" aria-label="Menü">
         <div class="settings-header">
-            <span id="txtSettingsHeader">Einstellungen</span>
-            <button class="settings-close" onclick="closeSettingsPanel()">✕</button>
+            <span data-at="menuTitle">Menü</span>
+            <button type="button" class="settings-close" onclick="closeMenu()" aria-label="Schließen">✕</button>
         </div>
         <div class="settings-body">
-            <div class="settings-section-label" id="txtAppearanceLabel">Erscheinungsbild</div>
-            <button type="button" class="settings-row" id="darkModeBtn" onclick="toggleDarkMode()">
-                <span class="settings-row-icon" id="themeIcon">🌙</span>
-                <span class="settings-row-text" id="txtDarkMode">Dark Mode</span>
-                <span class="settings-row-badge" id="themeStateLabel">Aus</span>
-            </button>
-            <hr class="settings-divider">
-            <div class="settings-section-label" id="txtMirrorSectionLabel">Spiegelanzeige</div>
-            <div class="settings-row settings-row-static">
-                <span class="settings-row-icon">🌐</span>
-                <span class="settings-row-text" id="txtLanguageLabel">Sprache</span>
-                <select id="mirrorLanguageSelect" class="settings-row-select" onchange="changeMirrorLanguage(this.value)">
-                    <option value="de">Deutsch</option>
-                    <option value="en">English</option>
+            <details class="s-sec" data-sec="look" open><summary data-at="lookHeader">Darstellung</summary><div class="s-body">
+                <div class="s-row"><label for="mirrorLanguageSelect" data-at="languageLabel">Sprache</label>
+                <select class="lang-sel" id="mirrorLanguageSelect" aria-label="Sprache" onchange="changeMirrorLanguage(this.value)">
+                    <option value="de" lang="de">Deutsch</option>
+                    <option value="en" lang="en">English</option>
                 </select>
-            </div>
-            <hr class="settings-divider">
-            <div class="settings-section-label" id="txtConfigSectionLabel">Konfiguration</div>
+                </div>
+                <span class="s-note" data-at="languageSub">Spiegel und Konfiguration</span>
+                <div class="s-row"><span data-at="darkMode">Dunkelmodus</span><span class="opt" role="group" aria-label="Dunkelmodus"><button type="button" data-set-theme="dark" onclick="setTheme('dark')" data-at="onLabel">An</button><button type="button" data-set-theme="light" onclick="setTheme('light')" data-at="offLabel">Aus</button></span></div>
+                <div class="s-row"><span data-at="pageWidthLabel">Seitenbreite</span><span class="opt" role="group" aria-label="Seitenbreite"><button type="button" data-set-width="fixed" onclick="setWidth('fixed')" data-at="widthFixed">Fest</button><button type="button" data-set-width="full" onclick="setWidth('full')" data-at="widthFull">Fensterbreite</button></span></div>
+            </div></details>
+            <details class="s-sec" data-sec="app" open><summary>Magic Mirror</summary><div class="s-body">
+            <a href="./" class="settings-row active" aria-current="page">
+                <span class="settings-row-icon" data-icon="settings"></span>
+                <span class="settings-row-text"><span data-at="navConfig">Konfiguration</span><span class="settings-row-sub" data-at="navConfigSub">Widgets, Raster, Veröffentlichung</span></span>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <a href="#" data-port="MM_MIRROR_PORT" target="_blank" rel="noopener" class="settings-row">
+                <span class="settings-row-icon" data-icon="grid"></span>
+                <span class="settings-row-text"><span data-at="navMirror">Spiegelanzeige</span><span class="settings-row-sub">Port __MIRROR_PORT__</span></span>
+                <span class="settings-row-arrow">↗</span>
+            </a>
+            <a href="#" data-port="MM_SHOPPING_PORT" target="_blank" rel="noopener" class="settings-row">
+                <span class="settings-row-icon" data-icon="check"></span>
+                <span class="settings-row-text"><span data-at="navShopping">Einkaufsliste</span><span class="settings-row-sub">Port __SHOPPING_PORT__</span></span>
+                <span class="settings-row-arrow">↗</span>
+            </a>
+            <a href="#" data-port="MM_TODO_PORT" target="_blank" rel="noopener" class="settings-row">
+                <span class="settings-row-icon" data-icon="edit"></span>
+                <span class="settings-row-text"><span data-at="navTodo">Notizen</span><span class="settings-row-sub">Port __TODO_PORT__</span></span>
+                <span class="settings-row-arrow">↗</span>
+            </a>
+            </div></details>
+            <details class="s-sec" data-sec="config" open><summary data-at="configSectionLabel">Konfiguration</summary><div class="s-body">
             <button type="button" class="settings-row" onclick="resetConfig()">
-                <span class="settings-row-icon">↺</span>
-                <span class="settings-row-text" id="txtResetDefaults">Auf Standard zurücksetzen</span>
+                <span class="settings-row-icon" data-icon="refresh"></span>
+                <span class="settings-row-text"><span data-at="resetDefaults">Auf Standard zurücksetzen</span><span class="settings-row-sub" data-at="resetDefaultsSub">Alle Widgets, mit Rückfrage</span></span>
             </button>
+            </div></details>
         </div>
-        <div class="settings-footer">&copy; 2026 Magic Mirror 3000</div>
-    </div>
+        <div class="settings-footer">&copy; 2026 Magic Mirror 3000 · oxinon.com</div>
+    </aside>
 
+    <!-- ═══ Inhalt ═══ -->
     <main class="container">
-        <div class="card mm-preview-card" style="margin-bottom:20px;">
-            <div>
-                <h2 style="margin-bottom:6px;" id="txtPreviewHeading">Spiegel-Anzeige</h2>
-                <div class="mm-preview-text" id="txtPreviewBody">
-                    Die Fullscreen-Anzeige läuft auf einem eigenen Port und aktualisiert sich automatisch,
-                    sobald hier gespeichert wird (Konfiguration wird alle 60&nbsp;s neu geladen).
-                </div>
-            </div>
-            <button type="button" onclick="openMirrorPreview()" id="txtOpenMirrorBtn">🖥 Spiegel öffnen</button>
-        </div>
+        <div class="card stack">
 
-        <div class="card" id="static-mirror-card" style="margin-bottom:20px;">
-            <h2>Statische Spiegel-Kopie</h2>
-            <div class="mm-hint" style="margin-bottom:14px;">
-                Erzeugt in regelmäßigen Abständen eine eigenständige <code>index.html</code>
-                (inkl. CSS/JS/Fonts, mit eingebackenen Widget-Daten), die auch ohne
-                Verbindung zu dieser API läuft — News-Ticker und Rotation laufen dabei
-                per Original-JavaScript weiter. Gedacht zum automatischen Hochladen
-                (siehe SFTP-Veröffentlichung unten).
-            </div>
-            <div class="mm-widget-card" style="grid-template-columns:1fr;border-bottom:none;padding-top:0;">
-                <div class="mm-switch-row">
-                    <label class="mm-switch">
-                        <input type="checkbox" id="smEnabled" onchange="smSaveSettings()">
-                        <span class="mm-switch-slider"></span>
-                    </label>
-                    <span class="mm-switch-label">Automatisch rendern</span>
+            <!-- Seitenkopf -->
+            <div class="page-head">
+                <div>
+                    <h2 data-at="pageHeading">Konfiguration</h2>
+                    <p class="sub" data-at="previewBody">Die Fullscreen-Anzeige läuft auf einem eigenen Port und übernimmt gespeicherte Änderungen automatisch (Konfiguration wird alle 60&nbsp;s neu geladen).</p>
                 </div>
-                <div class="mm-form-grid">
-                    <div class="mm-form-row">
-                        <label for="smInterval">Intervall (Minuten)</label>
-                        <input type="number" id="smInterval" min="1" step="1" value="30" onchange="smSaveSettings()">
-                    </div>
-                    <div class="mm-form-row">
-                        <label for="smPublishDir">Publish-Verzeichnis</label>
-                        <input type="text" id="smPublishDir" placeholder="/app/data/publish" onchange="smSaveSettings()">
-                    </div>
-                    <div class="mm-form-row">
-                        <label for="smFontsDir">Fonts-Verzeichnis (optional)</label>
-                        <input type="text" id="smFontsDir" placeholder="leer = automatisch geraten" onchange="smSaveSettings()">
-                    </div>
+                <div class="btns">
+                    <button type="button" class="btn btn-ghost" onclick="openMirrorPreview()"><span class="mm-ic" data-icon="grid"></span><span data-at="openMirrorBtn">Spiegel öffnen</span></button>
+                    <button type="button" class="btn" onclick="saveConfig()"><span class="mm-ic" data-icon="check"></span><span data-at="saveBtn">Speichern</span></button>
                 </div>
-                <div class="mm-save-bar" style="padding-top:6px;">
-                    <span class="mm-save-msg" id="smStatusMsg"></span>
-                    <button type="button" onclick="smRenderNow()">🖼 Jetzt rendern</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="card" id="sftp-card" style="margin-bottom:20px;">
-            <h2>SFTP-Veröffentlichung</h2>
-            <div class="mm-hint" style="margin-bottom:14px;">
-                Lädt jede geänderte Datei aus dem Publish-Verzeichnis oben automatisch
-                per SFTP zu deinem Webspace hoch, sobald sich ihr Inhalt ändert.
-            </div>
-            <div class="mm-widget-card" style="grid-template-columns:1fr;border-bottom:none;padding-top:0;">
-                <div class="mm-switch-row">
-                    <label class="mm-switch">
-                        <input type="checkbox" id="sftpEnabled" onchange="sftpSaveSettings()">
-                        <span class="mm-switch-slider"></span>
-                    </label>
-                    <span class="mm-switch-label">SFTP-Sync aktiv</span>
-                </div>
-                <div class="mm-form-grid">
-                    <div class="mm-form-row">
-                        <label for="sftpHost">Host</label>
-                        <input type="text" id="sftpHost" placeholder="ftp.example.com" onchange="sftpSaveSettings()">
-                    </div>
-                    <div class="mm-form-row">
-                        <label for="sftpPort">Port</label>
-                        <input type="number" id="sftpPort" value="22" onchange="sftpSaveSettings()">
-                    </div>
-                    <div class="mm-form-row">
-                        <label for="sftpUser">Benutzer</label>
-                        <input type="text" id="sftpUser" onchange="sftpSaveSettings()">
-                    </div>
-                    <div class="mm-form-row">
-                        <label for="sftpPassword">Passwort</label>
-                        <input type="text" id="sftpPassword" placeholder="leer lassen, um Schlüssel zu nutzen" onchange="sftpSaveSettings()">
-                    </div>
-                    <div class="mm-form-row">
-                        <label for="sftpKeyFile">SSH-Key-Datei (optional)</label>
-                        <input type="text" id="sftpKeyFile" placeholder="/app/data/id_ed25519" onchange="sftpSaveSettings()">
-                    </div>
-                    <div class="mm-form-row">
-                        <label for="sftpRemoteDir">Remote-Verzeichnis</label>
-                        <input type="text" id="sftpRemoteDir" placeholder="/httpdocs" onchange="sftpSaveSettings()">
-                    </div>
-                </div>
-                <div class="mm-save-bar" style="padding-top:6px;">
-                    <span class="mm-save-msg" id="sftpStatusMsg"></span>
-                    <button type="button" onclick="sftpTestConnection()">🔌 Verbindung testen</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="card" id="main-card">
-            <h2 id="txtWidgetsHeading">Widgets</h2>
-            <div class="card-section">
-                <div id="widget-list"></div>
             </div>
 
-            <div class="mm-save-bar">
-                <span class="mm-save-msg" id="save-msg"></span>
-                <button type="button" onclick="saveConfig()" id="txtSaveBtn">💾 Speichern</button>
+            <!-- Einstieg: Raster-Übersicht + Status -->
+            <div class="hero">
+                <section class="panel">
+                    <div class="panel-header">
+                        <h3 data-at="overviewHeading">Spiegel-Raster</h3>
+                        <span class="badge" id="ovGridBadge">4 × 4</span>
+                    </div>
+                    <div class="mm-overview" id="ovGrid" aria-label="Raster-Übersicht"></div>
+                    <div class="facts">
+                        <div class="fact"><b id="ovActive">–</b><span data-at="factActive">Aktive Widgets</span></div>
+                        <div class="fact"><b id="ovCells">–</b><span data-at="factCells">Belegte Felder</span></div>
+                        <div class="fact"><b id="ovOverlap">–</b><span data-at="factOverlap">Überschneidungen</span></div>
+                        <div class="fact"><b id="ovLang">–</b><span data-at="factLang">Spiegelsprache</span></div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-header">
+                        <h3 data-at="statusHeading">Status</h3>
+                        <span class="badge" id="ovClock">--:--</span>
+                    </div>
+                    <div class="list-row"><span class="status-dot" id="ovApiDot"></span><span data-at="statusApi">Konfigurations-API</span><span class="meta"><span class="badge" id="ovApiBadge">–</span></span></div>
+                    <div class="list-row"><span class="status-dot" id="ovSmDot"></span><span data-at="staticHeading">Statische Spiegel-Kopie</span><span class="meta"><span class="badge" id="ovSmBadge">–</span></span></div>
+                    <div class="list-row"><span class="status-dot" id="ovSftpDot"></span><span data-at="sftpHeading">SFTP-Veröffentlichung</span><span class="meta"><span class="badge" id="ovSftpBadge">–</span></span></div>
+                    <p class="section-label" data-at="screensLabel">Bildschirme</p>
+                    <div class="mm-screen-links">
+                        <a class="mm-screen-link" href="#" data-port="MM_MIRROR_PORT" target="_blank" rel="noopener"><span class="mm-ic" data-icon="grid"></span><span data-at="navMirror">Spiegelanzeige</span><span class="mm-port">:__MIRROR_PORT__</span></a>
+                        <a class="mm-screen-link" href="#" data-port="MM_SHOPPING_PORT" target="_blank" rel="noopener"><span class="mm-ic" data-icon="check"></span><span data-at="navShopping">Einkaufsliste</span><span class="mm-port">:__SHOPPING_PORT__</span></a>
+                        <a class="mm-screen-link" href="#" data-port="MM_TODO_PORT" target="_blank" rel="noopener"><span class="mm-ic" data-icon="edit"></span><span data-at="navTodo">Notizen</span><span class="mm-port">:__TODO_PORT__</span></a>
+                    </div>
+                </section>
             </div>
+
+            <!-- Widgets -->
+            <section class="mm-section" id="widgets">
+                <div class="mm-section-head">
+                    <h2 data-at="widgetsHeading">Widgets</h2>
+                    <div class="views" role="group" aria-label="Filter">
+                        <button type="button" data-filter="all" aria-pressed="true" onclick="setWidgetFilter('all')" data-at="filterAll">Alle</button>
+                        <button type="button" data-filter="on" aria-pressed="false" onclick="setWidgetFilter('on')" data-at="filterOn">Aktiv</button>
+                        <button type="button" data-filter="off" aria-pressed="false" onclick="setWidgetFilter('off')" data-at="filterOff">Inaktiv</button>
+                    </div>
+                    <button type="button" class="btn btn-ghost mm-btn-sm" onclick="toggleAllWidgets()" id="toggleAllBtn" data-at="expandAll">Alle aufklappen</button>
+                </div>
+                <div id="widget-list" class="mm-widget-list"></div>
+            </section>
+
+            <!-- Veröffentlichung -->
+            <section class="mm-section" id="publish">
+                <div class="mm-section-head">
+                    <h2 data-at="publishHeading">Veröffentlichung</h2>
+                </div>
+                <form class="panel form-panel" onsubmit="return false">
+                    <fieldset id="static-mirror-card">
+                        <legend><i style="background:var(--d-blue)"></i><span data-at="staticHeading">Statische Spiegel-Kopie</span></legend>
+                        <p class="hint" data-at-html="staticHint">Erzeugt in regelmäßigen Abständen eine eigenständige <code>index.html</code> mit eingebackenen Widget-Daten, die auch ohne Verbindung zu dieser API läuft. News-Ticker und Rotation laufen per Original-JavaScript weiter.</p>
+                        <label class="cb wide"><input type="checkbox" id="smEnabled" onchange="smSaveSettings()"><span data-at="staticAuto">Automatisch rendern</span><small id="smStateChip"></small></label>
+                        <label><span data-at="staticInterval">Intervall</span><span class="unit">min</span>
+                            <input type="number" id="smInterval" min="1" step="1" value="30" onchange="smSaveSettings()"></label>
+                        <label><span data-at="staticFontsDir">Fonts-Verzeichnis</span><span class="unit" data-at="optional">optional</span>
+                            <input type="text" id="smFontsDir" placeholder="/app/static/assets/fonts" onchange="smSaveSettings()"></label>
+                        <label class="wide"><span data-at="staticPublishDir">Publish-Verzeichnis</span>
+                            <input type="text" id="smPublishDir" placeholder="/app/data/publish" onchange="smSaveSettings()"></label>
+                        <div class="btns"><button type="button" class="btn btn-ghost" onclick="smRenderNow()"><span class="mm-ic" data-icon="refresh"></span><span data-at="staticRenderNow">Jetzt rendern</span></button></div>
+                        <p class="hint mm-save-msg" id="smStatusMsg"></p>
+                    </fieldset>
+                    <fieldset id="sftp-card">
+                        <legend><i style="background:var(--d-teal)"></i><span data-at="sftpHeading">SFTP-Veröffentlichung</span></legend>
+                        <p class="hint" data-at="sftpHint">Lädt jede geänderte Datei aus dem Publish-Verzeichnis automatisch per SFTP zu deinem Webspace hoch, sobald sich ihr Inhalt ändert.</p>
+                        <label class="cb wide"><input type="checkbox" id="sftpEnabled" onchange="sftpSaveSettings()"><span data-at="sftpActive">SFTP-Sync aktiv</span><small id="sftpStateChip"></small></label>
+                        <label>Host<input type="text" id="sftpHost" placeholder="ftp.example.com" onchange="sftpSaveSettings()"></label>
+                        <label>Port<input type="number" id="sftpPort" value="22" onchange="sftpSaveSettings()"></label>
+                        <label><span data-at="sftpUser">Benutzer</span><input type="text" id="sftpUser" onchange="sftpSaveSettings()"></label>
+                        <label><span data-at="sftpPassword">Passwort</span><input type="text" id="sftpPassword" data-at-attr="placeholder:sftpPasswordPh" placeholder="leer = Schlüssel nutzen" onchange="sftpSaveSettings()"></label>
+                        <label><span data-at="sftpKeyFile">SSH-Key-Datei</span><span class="unit" data-at="optional">optional</span><input type="text" id="sftpKeyFile" placeholder="/app/data/id_ed25519" onchange="sftpSaveSettings()"></label>
+                        <label><span data-at="sftpRemoteDir">Remote-Verzeichnis</span><input type="text" id="sftpRemoteDir" placeholder="/httpdocs" onchange="sftpSaveSettings()"></label>
+                        <div class="btns"><button type="button" class="btn btn-ghost" onclick="sftpTestConnection()"><span class="mm-ic" data-icon="link"></span><span data-at="sftpTest">Verbindung testen</span></button></div>
+                        <p class="hint mm-save-msg" id="sftpStatusMsg"></p>
+                    </fieldset>
+                </form>
+            </section>
+
+            <p class="foot" data-at="footNote">Einstellungen landen in config.json und werden vom Spiegel innerhalb von 60 s übernommen. Hell/Dunkel und Seitenbreite gelten nur für diesen Browser.</p>
+            <div class="footer-links">&copy; 2026 Magic Mirror 3000 · <a href="https://oxinon.com" target="_blank" rel="noopener">oxinon.com</a></div>
         </div>
     </main>
 
+    <!-- Speichern bleibt beim Scrollen durch die Widget-Liste erreichbar -->
+    <div class="mm-savebar" id="saveBar">
+        <span class="mm-save-msg" id="save-msg"></span>
+        <button type="button" class="btn" onclick="saveConfig()"><span class="mm-ic" data-icon="check"></span><span data-at="saveBtn">Speichern</span></button>
+    </div>
+
     <script>
+        window.MM_BASE = __MM_BASE__;   // Web Stack: Wurzel der App hinter dem Proxy, sonst null (eigene Ports)
         window.MM_MIRROR_PORT = __MIRROR_PORT__;
+        window.MM_SHOPPING_PORT = __SHOPPING_PORT__;
+        window.MM_TODO_PORT = __TODO_PORT__;
     </script>
-    <script src="/static/admin.js?v=__ASSET_VERSION__"></script>
-    <script src="/static/static-mirror-admin.js?v=__ASSET_VERSION__"></script>
+    <script src="assets/js/icons.js?v=__ASSET_VERSION__"></script>
+    <script src="assets/js/shell.js?v=__ASSET_VERSION__"></script>
+    <script src="static/admin.js?v=__ASSET_VERSION__"></script>
+    <script src="static/static-mirror-admin.js?v=__ASSET_VERSION__"></script>
 </body>
 
 </html>

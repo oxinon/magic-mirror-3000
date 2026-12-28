@@ -183,7 +183,7 @@
       "position": "r4-c3",
       "span": 1,
       "title": "",
-      "url": "http://192.168.1.50/api/status"
+      "url": "http://192.168.1.50/api/data"
     },
     "shoppingList": {
       "enabled": false,

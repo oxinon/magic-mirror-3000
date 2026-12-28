@@ -55,15 +55,12 @@
             defconUnavailable: 'DEFCON-Daten nicht verfügbar',
             defconNoRegions: 'Keine Regionen verfügbar',
             defconUnreachable: 'DEFCON-Daten nicht erreichbar',
-            envDefaultTitle: 'Umweltstation',
+            envDefaultTitle: 'Raumklima',
             envUnavailable: 'Sensordaten nicht verfügbar',
             envUnreachable: 'Sensordaten nicht erreichbar',
             envQuakeAlert: 'Erkannt',
             envQuakeCalm: 'Ruhig',
             envEarthquakeLabel: 'Earthquake Alert',
-            envDigitalLabel: 'Digital-Eingang',
-            envDigitalOn: 'Ein',
-            envDigitalOff: 'Aus',
             envTempLabel: 'Temp.',
             iaqExcellent: 'Ausgezeichnet',
             iaqGood: 'Gut',
@@ -143,15 +140,12 @@
             defconUnavailable: 'DEFCON data unavailable',
             defconNoRegions: 'No regions available',
             defconUnreachable: 'DEFCON data unreachable',
-            envDefaultTitle: 'Environment Station',
+            envDefaultTitle: 'Room Monitor',
             envUnavailable: 'Sensor data unavailable',
             envUnreachable: 'Sensor data unreachable',
             envQuakeAlert: 'Detected',
             envQuakeCalm: 'Calm',
             envEarthquakeLabel: 'Earthquake Alert',
-            envDigitalLabel: 'Digital Input',
-            envDigitalOn: 'On',
-            envDigitalOff: 'Off',
             envTempLabel: 'Temp.',
             iaqExcellent: 'Excellent',
             iaqGood: 'Good',
@@ -908,7 +902,7 @@
         }
     }
 
-    // ---------------- Umwelt-/Erdbebenstation ----------------
+    // ---------------- CoreS3 Room Monitor ----------------
     function iaqBand(score) {
         if (score == null) return { cls: '', label: '' };
         if (score >= 80) return { cls: 'aqi-good', label: t('iaqExcellent') };
@@ -944,11 +938,10 @@
             if (data.temp != null) stats.push({ value: `${data.temp.toFixed(1)}°`, label: t('envTempLabel') });
             if (data.humidity != null) stats.push({ value: `${Math.round(data.humidity)}%`, label: 'RH' });
             if (data.pressure != null) stats.push({ value: `${Math.round(data.pressure)}`, label: 'hPa' });
+            if (data.noiseDb != null) stats.push({ value: `${Math.round(data.noiseDb)}`, label: 'dB' });
 
             const band = iaqBand(data.iaqScore);
             const quakeAlert = !!data.quakeTriggered;
-            const hasDigital = data.digitalInputOn != null;
-            const digitalOn = !!data.digitalInputOn;
 
             body.innerHTML = `
                 <div class="mm-env-stats">
@@ -963,14 +956,10 @@
                         <span class="mm-aqi-value ${band.cls}" style="font-size:clamp(20px,2vw,30px);">${Math.round(data.iaqScore)}</span>
                         <span class="mm-aqi-label">IAQ · ${band.label}</span>
                     </div>` : ''}
-                <div class="mm-env-quake${quakeAlert ? ' alert' : ''}">
-                    <span class="mm-env-quake-dot"></span>
-                    <span>${t('envEarthquakeLabel')}: ${quakeAlert ? t('envQuakeAlert') : t('envQuakeCalm')}</span>
-                </div>
-                ${hasDigital ? `
-                    <div class="mm-env-digital${digitalOn ? ' on' : ''}">
-                        <span class="mm-env-digital-dot"></span>
-                        <span>${t('envDigitalLabel')}: ${digitalOn ? t('envDigitalOn') : t('envDigitalOff')}</span>
+                ${data.quakeAvailable ? `
+                    <div class="mm-env-quake${quakeAlert ? ' alert' : ''}">
+                        <span class="mm-env-quake-dot"></span>
+                        <span>${t('envEarthquakeLabel')}: ${quakeAlert ? t('envQuakeAlert') : t('envQuakeCalm')}</span>
                     </div>` : ''}
             `;
         } catch (e) {

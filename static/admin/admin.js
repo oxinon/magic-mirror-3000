@@ -113,7 +113,7 @@ const AT = {
         widgetTitle_ews: 'Apocalypse EWS',
         widgetTitle_defcon: 'DEFCON-Einschätzung',
         widgetTitle_compliments: 'Komplimente',
-        widgetTitle_envSensor: 'Umweltstation',
+        widgetTitle_envSensor: 'Raumklima (CoreS3)',
         widgetTitle_aiWidget: 'KI-Widget',
         widgetTitle_aiLight: 'KI-Widget Ampel',
         widgetTitle_aiScore: 'KI-Widget Score-Index',
@@ -203,7 +203,7 @@ const AT = {
         defconHint: 'Zeigt alle Regionen aus der API-Antwort mit ihrem aktuellen Wert, maximal 4 gleichzeitig – bei mehr Regionen wird automatisch in 4er-Gruppen durchgewechselt. Läuft der Spiegel im selben Docker-Netzwerk wie <code>defcon-assistant</code>, funktioniert die interne Adresse (<code>http://defcon-assistant:5028/...</code>) direkt, ohne Umweg über das öffentliche Internet.',
 
         envUrlLabel: 'Sensor-Adresse',
-        envHint: 'Adresse deiner T-Display-S3-Umweltstation, z.B. <code>http://192.168.1.50/api/status</code> (die IP wird beim Boot des Geräts auf dessen Display angezeigt). Zeigt Temperatur, Luftfeuchtigkeit, Luftdruck, Luftqualitätsindex (IAQ) und den Erschütterungs-/Erdbeben-Status. Kein API-Key nötig.',
+        envHint: 'Adresse deines CoreS3 Room Monitors, z.B. <code>http://192.168.1.50/api/data</code> (steht auf seinem Display). Zeigt Temperatur, Luftfeuchtigkeit, Luftdruck, Lautstärke, Luftqualität (IAQ) und Erschütterungen. Kein API-Key nötig.',
 
         aiUrlLabel: 'Adresse der KI-Quelle',
         aiUrlSharedPlaceholder: 'leer = Adresse aus dem KI-Widget übernehmen',
@@ -330,7 +330,7 @@ const AT = {
         widgetTitle_ews: 'Apocalypse EWS',
         widgetTitle_defcon: 'DEFCON Assessment',
         widgetTitle_compliments: 'Compliments',
-        widgetTitle_envSensor: 'Environment Station',
+        widgetTitle_envSensor: 'Room Monitor (CoreS3)',
         widgetTitle_aiWidget: 'AI Widget',
         widgetTitle_aiLight: 'AI Widget Traffic Light',
         widgetTitle_aiScore: 'AI Widget Score Index',
@@ -420,7 +420,7 @@ const AT = {
         defconHint: 'Shows all regions from the API response with their current value, up to 4 at once – with more regions it automatically rotates through groups of 4. If the mirror runs on the same Docker network as <code>defcon-assistant</code>, the internal address (<code>http://defcon-assistant:5028/...</code>) works directly, without going through the public internet.',
 
         envUrlLabel: 'Sensor address',
-        envHint: 'Address of your T-Display-S3 environment station, e.g. <code>http://192.168.1.50/api/status</code> (the IP is shown on the device\'s display at boot). Shows temperature, humidity, air pressure, an air-quality index (IAQ), and the vibration/earthquake status. No API key needed.',
+        envHint: 'Address of your CoreS3 room monitor, e.g. <code>http://192.168.1.50/api/data</code> (shown on its display). Shows temperature, humidity, air pressure, noise, air quality (IAQ) and vibration. No API key needed.',
 
         aiUrlLabel: 'AI source address',
         aiUrlSharedPlaceholder: 'empty = use the address from the AI widget',
@@ -995,7 +995,7 @@ function widgetSpecificFields(id, wcfg) {
             ${titleFieldHtml(wcfg)}
             <div class="mm-form-row">
                 <label>${at('envUrlLabel')}</label>
-                <input type="url" data-field="url" placeholder="http://192.168.1.50/api/status" value="${escapeHtml(wcfg.url || '')}">
+                <input type="url" data-field="url" placeholder="http://192.168.1.50/api/data" value="${escapeHtml(wcfg.url || '')}">
             </div>
             ${widthSelectHtml(wcfg)}
             <div class="mm-hint">${at('envHint')}</div>`;

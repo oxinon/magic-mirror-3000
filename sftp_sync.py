@@ -286,7 +286,7 @@ def _main_standalone():
     settings = _settings_from_env()
     # New variable, since the standalone script this replaces watched a
     # fixed list of individual files, not a directory. Point it at your
-    # publish folder, e.g. WATCH_DIR=/home/user/tmux/docker/data/defcon-assistant/publish
+    # publish folder, e.g. WATCH_DIR=/path/to/publish
     watch_dir = os.environ.get("WATCH_DIR", "./publish").strip() or "./publish"
 
     if not settings["host"] or not settings["user"]:
@@ -300,7 +300,7 @@ def _main_standalone():
     if not os.path.isdir(watch_dir):
         print(f"Watch directory does not exist: {watch_dir}\n"
               f"Set WATCH_DIR to point at your publish directory, e.g.:\n"
-              f"  WATCH_DIR=/home/user/tmux/docker/data/defcon-assistant/publish python3 sftp_sync.py",
+              f"  WATCH_DIR=/path/to/publish python3 sftp_sync.py",
               file=sys.stderr)
         sys.exit(1)
 

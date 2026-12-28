@@ -23,6 +23,8 @@ mirror.
 
 ![Magic Mirror Screenshot](pictures/1.png)
 
+(All data in the picture is made up.)
+
 ## Features
 
 - **16-slot grid (4×4)** — position every widget freely; several widgets can span 1–4 tiles wide
@@ -70,9 +72,8 @@ mirror.
 - **Air quality** — European Air Quality Index, particulate matter (PM2.5/PM10) and ozone via Open-Meteo
 - **River water level** — current water level via an official waterways-authority API (default example: the
   Elbe at Hamburg St. Pauli via Germany's PEGELONLINE)
-- **Environment Station** — live readings from your own T-Display-S3 sensor station: temperature, humidity,
-  pressure and a self-computed air quality index (IAQ), plus an **Earthquake Alert** indicator and a
-  **Digital Input** status chip (see [below](#environment-station))
+- **Room Monitor** — live readings from your own CoreS3 room monitor: temperature, humidity, pressure, noise
+  and air quality index (IAQ), plus an **Earthquake Alert** indicator (see [below](#room-monitor))
 - **AI Widget** — three tiles fed by one JSON endpoint (schema `dc-monitor.widget/1`, e.g.
   `http://<host>:5036/api/widget`): status + AI summary as text, the level as a traffic light, and a score
   index. Free title per tile, optional open alerts and measured values, and a clear notice instead of old
@@ -195,24 +196,19 @@ panel by their (partial) official name, e.g. `CUXHAVEN`, `HAMBURG HARBURG`, `GEE
 stations is at
 [pegelonline.wsv.de/webservices/rest-api/v2/stations.json](https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations.json).
 
-## Environment Station
+## Room Monitor
 
-Widget for a self-built [T-Display-S3 environment/earthquake sensor](https://github.com/) station running on
-your own network — no external service, no API key, just the sensor's own JSON status endpoint (e.g.
-`http://192.168.1.50/api/status`).
+Widget for a self-built M5Stack CoreS3 room monitor on your own network — no external service, no API key,
+just its open JSON endpoint (e.g. `http://192.168.1.50/api/data`).
 
 Shows:
-- **Temperature, humidity, pressure** and a self-computed **Air Quality Index (IAQ)**, using the same
-  green/amber/red band coloring as the Air Quality widget
-- **Earthquake Alert** — turns active when the sensor's accelerometer trigger (or its `quake_output` pin)
-  detects a sudden shock/vibration. To make sure a brief trigger is never missed between polls, the backend
-  **latches** an alert as "active" for 15 seconds after it fires, even if the sensor itself has already
-  reset to calm
-- **Digital Input** chip — green when the sensor's digital input is on, gray when off (reflects whatever
-  you've wired to it, e.g. a door/window contact)
+- **Temperature, humidity, pressure, noise (dB)** and the **Air Quality Index (IAQ)**, using the same
+  green/amber/red band coloring as the Air Quality widget. Values of a failed sensor or older than 5 minutes
+  are not shown
+- **Earthquake Alert** — active when the CoreS3 reports a shock or a vibration alarm; the limits are set on
+  the CoreS3. Bumping into the table can trigger it too. A shock stays visible for at least 15 seconds
 
-This widget is polled more frequently than the rest of the mirror (every 5 seconds by default) so that the
-Earthquake Alert and Digital Input status stay responsive.
+This widget is polled every 5 seconds so that the Earthquake Alert appears quickly.
 
 ## Apocalypse Early Warning System
 

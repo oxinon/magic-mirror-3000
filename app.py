@@ -58,12 +58,7 @@ _config_lock = threading.Lock()
 # Mirror-Tick neu abgerufen werden.
 _cache = {}
 
-# Hält einen erkannten Erdbeben-Alarm für diese Dauer sichtbar, auch wenn
-# das rohe "triggered"-Flag (bzw. quake_output) vom Sensor selbst schon
-# wieder auf false/0 zurückgesprungen ist, bevor die nächste Abfrage
-# stattfindet -- sonst kann ein sehr kurzer Trigger zwischen zwei
-# 5-Sekunden-Abfragen komplett untergehen und nie sichtbar werden.
-_quake_latch_until = {}  # url -> epoch-Sekunde, bis wann noch "aktiv" gezeigt wird
+# A shock reported by the CoreS3 room monitor is shown for at least this long.
 QUAKE_LATCH_SECONDS = 15
 CACHE_TTL = {
     "calendar": 300,     # 5 Minuten
@@ -77,7 +72,7 @@ CACHE_TTL = {
     "elbe-pegel": 900,   # 15 Minuten
     "ews": 1200,         # 20 Minuten (Quelle aktualisiert alle 30 Minuten)
     "defcon": 300,       # 5 Minuten
-    "env-sensor": 5,     # 5 Sekunden -- schnelleres Polling wegen Digital-Ein-/Ausgängen
+    "env-sensor": 5,     # 5 Sekunden, damit eine Erschütterung schnell erscheint
     "ai-widget": 20,     # 20 Sekunden -- die KI-Quelle bewertet alle 30 s neu
 }
 
@@ -775,9 +770,40 @@ def api_defcon():
 
 
 # ---------------------------------------------------------------------------
-# API: T-Display-S3 Umwelt-/Erdbebenstation (eigenes MicroPython-Projekt,
-# siehe /api/status dort für das Rohformat)
+# API: CoreS3 room monitor (own MicroPython project, GET /api/data, schema "core2-sensorhub.data/1").
+# Room climate = first sensor that is not the outdoor weather.
 # ---------------------------------------------------------------------------
+ENV_MAX_AGE_SECONDS = 300    # older readings are not shown
+
+
+def parse_env_data(data):
+    """Answer of the CoreS3 -> values for the widget. Raises ValueError for other content."""
+    if not isinstance(data, dict) or not isinstance(data.get("sensors"), list):
+        raise ValueError("Antwort ist nicht vom CoreS3 Room Monitor (/api/data erwartet)")
+
+    room = next((s for s in data["sensors"] if s.get("used") and s.get("source") != "open-meteo"), {})
+    if not room.get("ok") or (room.get("reading_age_s") or 0) > ENV_MAX_AGE_SECONDS:
+        room = {}
+    noise = data.get("noise") or {}
+    alarms = data.get("alarms") or {}
+    shock = alarms.get("shock") or {}
+    vibration = alarms.get("vibration") or {}
+    age = shock.get("age_s")
+    # Shock or strong vibration (limits are set on the CoreS3). A short shock stays visible for
+    # QUAKE_LATCH_SECONDS so that it is not lost between two requests.
+    recent = bool(shock.get("enabled")) and age is not None and age < QUAKE_LATCH_SECONDS
+    return {
+        "temp": room.get("temp_c"),
+        "humidity": room.get("humidity"),
+        "pressure": room.get("pressure_hpa"),
+        "gas": room.get("gas_ohm"),
+        "iaqScore": room.get("iaq_score"),
+        "noiseDb": noise.get("db") if noise.get("ok") else None,
+        "quakeAvailable": bool((data.get("motion") or {}).get("present")),
+        "quakeTriggered": bool(shock.get("active")) or recent or (vibration.get("level") or 0) >= 2,
+    }
+
+
 @api_app.route("/api/env-sensor")
 def api_env_sensor():
     cfg = load_config()
@@ -795,48 +821,7 @@ def api_env_sensor():
     try:
         r = requests.get(url, timeout=8)
         r.raise_for_status()
-        data = r.json()
-        quake = data.get("quake") or {}
-
-        # Digitaler Eingang: dein Feld heißt "gpio11_input". Invertierte
-        # Logik (aktiv-low, typisch für Pull-up-Eingänge): 0 = EIN, 1 = AUS.
-        # Fehlt das Feld (ältere Firmware ohne diesen Eingang), bleibt
-        # digitalInputOn = None, das Frontend blendet den Chip dann aus,
-        # statt fälschlich "Aus" anzuzeigen.
-        digital_raw = data.get("gpio11_input")
-        digital_on = (digital_raw == 0) if digital_raw is not None else None
-
-        # Erdbeben-Alarm: sowohl das softwareseitige STA/LTA-"triggered"-Flag
-        # als auch der hardwareseitige "quake_output" (1 = aktiv) zählen als
-        # Trigger -- ANNAHME: quake_output ist aktiv-high (1 = Alarm aktiv).
-        # Falls bei dir umgekehrt (0 = aktiv), hier "== 1" auf "== 0" ändern.
-        # Da beide Quellen vermutlich nur kurz anschlagen, bevor sie selbst
-        # zurückspringen, wird ein erkannter Trigger für QUAKE_LATCH_SECONDS
-        # "festgehalten", damit er bei einem 5s-Poll auch sicher sichtbar
-        # wird, statt zwischen zwei Abfragen unterzugehen.
-        raw_triggered = bool(quake.get("triggered")) or (data.get("quake_output") == 1)
-        now = time.time()
-        if raw_triggered:
-            _quake_latch_until[url] = now + QUAKE_LATCH_SECONDS
-        quake_triggered_effective = raw_triggered or (now < _quake_latch_until.get(url, 0))
-
-        result = {
-            "temp": data.get("temp_sts35"),
-            "humidity": data.get("humidity"),
-            "pressure": data.get("pressure"),
-            "gas": data.get("gas"),
-            "iaqScore": data.get("iaq_score"),
-            "accel": {
-                "x": data.get("accel_x"),
-                "y": data.get("accel_y"),
-                "z": data.get("accel_z"),
-            },
-            "quakeTriggered": quake_triggered_effective,
-            "quakeRatio": quake.get("ratio"),
-            "quakePeakRatio": quake.get("peak_ratio"),
-            "digitalInputOn": digital_on,
-            "wifiIp": data.get("wifi_ip"),
-        }
+        result = parse_env_data(r.json())
         cache_set(cache_key, result)
         return jsonify({"ok": True, **result})
     except Exception as e:

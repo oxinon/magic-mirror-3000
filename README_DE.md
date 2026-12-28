@@ -24,6 +24,8 @@ sein, auf denen die jeweilige Seite läuft.
 
 ![Magic Mirror Screenshot](pictures/1.png)
 
+(Alle Daten im Bild sind erfunden.)
+
 ## Features
 
 - **16 Felder im 4×4-Raster** – jedes Widget frei positionierbar; mehrere Widgets können 1–4 Kacheln
@@ -84,9 +86,8 @@ sein, auf denen die jeweilige Seite läuft.
 - **Elbe-Pegelstand** – aktueller Wasserstand über die offizielle
   PEGELONLINE-Schnittstelle der Wasserstraßen- und Schifffahrtsverwaltung,
   standardmäßig Pegel Hamburg St. Pauli
-- **Umweltstation** – Live-Werte deiner eigenen T-Display-S3-Sensorstation: Temperatur, Luftfeuchtigkeit,
-  Luftdruck und ein selbst berechneter Luftqualitätsindex (IAQ), dazu eine **Earthquake Alert**-Anzeige
-  und ein **Digitaler Eingang**-Statuschip (siehe [weiter unten](#umweltstation))
+- **Raumklima** – Live-Werte deines eigenen CoreS3 Room Monitors: Temperatur, Luftfeuchtigkeit, Luftdruck,
+  Lautstärke und Luftqualitätsindex (IAQ), dazu eine **Earthquake Alert**-Anzeige (siehe [weiter unten](#raumklima))
 - **KI-Widget** – drei Kacheln aus einem JSON-Endpunkt (Schema `dc-monitor.widget/1`, z.B.
   `http://<host>:5036/api/widget`): Status + KI-Kurzfassung als Text, die Stufe als Ampel und ein
   Score-Index. Frei wählbarer Titel pro Kachel, optional offene Alarme und Messwerte, und ein klarer
@@ -242,24 +243,20 @@ z.B. `CUXHAVEN`, `HAMBURG HARBURG` oder `GEESTHACHT` – die vollständige Liste
 aller Pegel findet sich unter
 [pegelonline.wsv.de/webservices/rest-api/v2/stations.json](https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations.json).
 
-## Umweltstation
+## Raumklima
 
-Widget für eine selbst gebaute [T-Display-S3-Umwelt-/Erdbeben-Sensorstation](https://github.com/) im
-eigenen Netzwerk – kein externer Dienst, kein API-Key, nur die eigene JSON-Status-Adresse des Sensors
-(z.B. `http://192.168.1.50/api/status`).
+Widget für einen selbst gebauten M5Stack CoreS3 Room Monitor im eigenen Netzwerk – kein externer Dienst, kein
+API-Key, nur seine offene JSON-Adresse (z.B. `http://192.168.1.50/api/data`).
 
 Zeigt:
-- **Temperatur, Luftfeuchtigkeit, Luftdruck** und einen selbst berechneten **Luftqualitätsindex (IAQ)**,
-  mit derselben Grün/Amber/Rot-Farbcodierung wie das Luftqualität-Widget
-- **Earthquake Alert** – wird aktiv, sobald der Beschleunigungs-Trigger des Sensors (bzw. sein
-  `quake_output`-Pin) eine plötzliche Erschütterung erkennt. Damit ein kurzer Trigger zwischen zwei
-  Abfragen nicht verloren geht, hält das Backend einen erkannten Alarm für 15 Sekunden als „aktiv"
-  fest, selbst wenn der Sensor selbst zwischenzeitlich schon wieder auf Ruhig zurückgesprungen ist
-- **Digitaler Eingang**-Chip – grün, wenn der digitale Eingang des Sensors an ist, grau wenn aus
-  (bildet ab, was du dort angeschlossen hast, z.B. einen Tür-/Fensterkontakt)
+- **Temperatur, Luftfeuchtigkeit, Luftdruck, Lautstärke (dB)** und den **Luftqualitätsindex (IAQ)**, mit
+  derselben Grün/Amber/Rot-Farbcodierung wie das Luftqualität-Widget. Werte eines ausgefallenen Sensors oder
+  älter als 5 Minuten werden nicht angezeigt
+- **Earthquake Alert** – aktiv, wenn der CoreS3 einen Stoß oder einen Vibrationsalarm meldet; die Grenzen
+  stellst du am CoreS3 ein. Auch ein Stoß gegen den Tisch kann ihn auslösen. Ein Stoß bleibt mindestens
+  15 Sekunden sichtbar
 
-Dieses Widget wird häufiger abgefragt als der Rest des Spiegels (standardmäßig alle 5 Sekunden), damit
-Earthquake Alert und Digitaler Eingang zügig reagieren.
+Dieses Widget wird alle 5 Sekunden abgefragt, damit der Earthquake Alert schnell erscheint.
 
 ## Apocalypse Early Warning System
 
